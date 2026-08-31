@@ -22,6 +22,11 @@ all = [
     "docling"
 ]
 
+[project.urls]
+Homepage = "https://github.com/igeng/paper-to-skill"
+Repository = "https://github.com/igeng/paper-to-skill.git"
+Issues = "https://github.com/igeng/paper-to-skill/issues"
+
 [tool.ruff]
 target-version = "py39"
 
