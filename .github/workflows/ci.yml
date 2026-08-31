@@ -54,16 +54,26 @@ jobs:
       - name: Extract a sample PDF with no optional deps
         run: |
           set -euo pipefail
-          # Create a minimal PDF file for smoke testing
-          python3 -c "
-          buf = b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f\n0000000009 00000 n\n0000000058 00000 n\n0000000115 00000 n\ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n206\n%%EOF'
-          with open('sample.pdf', 'wb') as f:
-              f.write(buf)
-          "
+          # A single-page PDF whose content stream contains the marker text
+          # "PAPER_TO_SKILL_SMOKE" (precomputed, xref offsets correct).
+          base64 -d > sample.pdf <<'EOF'
+          JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAw
+          IG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8
+          PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA2MTIgNzkyXS9SZXNvdXJjZXM8
+          PC9Gb250PDwvRjEgNSAwIFI+Pj4+L0NvbnRlbnRzIDQgMCBSPj4KZW5kb2JqCjQgMCBvYmoKPDwv
+          TGVuZ3RoIDUxPj4Kc3RyZWFtCkJUIC9GMSAyNCBUZiA3MiA3MjAgVGQgKFBBUEVSX1RPX1NLSUxM
+          X1NNT0tFKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwvVHlwZS9Gb250L1N1YnR5
+          cGUvVHlwZTEvQmFzZUZvbnQvSGVsdmV0aWNhPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAg
+          NjU1MzUgZgowMDAwMDAwMDA5IDAwMDAwIG4KMDAwMDAwMDA1NCAwMDAwMCBuCjAwMDAwMDAxMDUg
+          MDAwMDAgbgowMDAwMDAwMjE3IDAwMDAwIG4KMDAwMDAwMDMxNiAwMDAwMCBuCnRyYWlsZXI8PC9T
+          aXplIDYvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgozNzkKJSVFT0Y=
+          EOF
+          command -v pdftotext >/dev/null || { sudo apt-get update && sudo apt-get install -y poppler-utils; }
           export PAPER_SKILL_WORKDIR="$RUNNER_TEMP/work"
           python3 scripts/extract.py sample.pdf --mode text --install-missing no
           test -f "$PAPER_SKILL_WORKDIR/full_text.txt"
           test -f "$PAPER_SKILL_WORKDIR/metadata.json"
+          grep -q "PAPER_TO_SKILL_SMOKE" "$PAPER_SKILL_WORKDIR/full_text.txt"
 
   validate-skill:
     name: validate SKILL.md (Claude Code rules)

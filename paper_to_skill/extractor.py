@@ -51,36 +51,33 @@ def extract_single_file(
             "Mode: technical — using Docling (layout-aware)...", end=" ", flush=True
         )
         text = extract_with_docling(input_str)
-        if text:
+        if text is not None:
             method = "docling"
             print("OK")
         else:
             print("not available, falling back to pdftotext")
             extraction_mode = "text"
 
-    if extraction_mode == "text" or not text:
+    if extraction_mode == "text" or text is None:
         print("Mode: text — using pdftotext...")
         print("Trying pdftotext...", end=" ", flush=True)
         text = extract_with_pdftotext(input_str)
 
-        if text:
+        if text is not None:
             method = "pdftotext"
-            print("OK")
+            print("OK" if text.strip() else "OK (no text found in PDF)")
         else:
             print("not available")
             print("Trying pypdf...", end=" ", flush=True)
             text = extract_with_pypdf(input_str)
-            if text:
+            if text is not None:
                 method = "pypdf"
-                print("OK")
+                print("OK" if text.strip() else "OK (no text found in PDF)")
             else:
                 print("not available")
                 print("Trying pdfminer.six...", end=" ", flush=True)
                 text = extract_with_pdfminer(input_str)
-                if text:
-                    method = "pdfminer"
-                    print("OK")
-                else:
+                if text is None:
                     print("FAILED")
                     raise ExtractionError(
                         "Could not extract text from PDF.\n"
@@ -89,6 +86,7 @@ def extract_single_file(
                         "  pip3 install pypdf\n"
                         "  pip3 install pdfminer.six"
                     )
+                print("OK" if text.strip() else "OK (no text found in PDF)")
 
     pages = count_pages(input_str)
     tokens = estimate_tokens(text)

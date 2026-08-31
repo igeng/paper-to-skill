@@ -7,6 +7,11 @@ import sys
 
 
 def extract_with_pdftotext(pdf_path: str) -> str | None:
+    """Return extracted text on success (possibly "" for text-less PDFs),
+    or None when pdftotext is unavailable / the call failed. Empty string and
+    None mean different things: the former is a successful extraction of a
+    PDF with no text layer, the latter is "this backend does not exist".
+    """
     if not shutil.which("pdftotext"):
         return None
     try:
@@ -15,7 +20,7 @@ def extract_with_pdftotext(pdf_path: str) -> str | None:
             ["pdftotext", "-layout", pdf_path, "-"],
             capture_output=True, text=True, timeout=120
         )
-        if result.returncode == 0 and result.stdout.strip():
+        if result.returncode == 0:
             return result.stdout
     except Exception as e:
         print(f"  [warn] extract_with_pdftotext failed: {type(e).__name__}: {e}", file=sys.stderr)

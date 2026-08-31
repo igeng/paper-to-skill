@@ -1,5 +1,4 @@
 """Tests for paper_to_skill.utils module."""
-import pytest
 from paper_to_skill.utils import (
     detect_paper_structure,
     estimate_tokens,

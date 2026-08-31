@@ -6,8 +6,13 @@ from __future__ import annotations
 import json
 import sys
 
-from paper_to_skill.config import OUTPUT_DIR, OUTPUT_TEXT, OUTPUT_META
-from paper_to_skill.dependencies import normalize_install_mode, run_dependency_check
+from paper_to_skill.config import (
+    OUTPUT_DIR,
+    OUTPUT_TEXT,
+    OUTPUT_META,
+    supported_formats_message,
+)
+from paper_to_skill.dependencies import run_dependency_check
 from paper_to_skill.exceptions import ExtractionError
 from paper_to_skill.extractor import extract_single_file
 from paper_to_skill.resolver import (
@@ -33,7 +38,7 @@ def _main() -> None:
             file=sys.stderr,
         )
         print(
-            f"Supported formats: {', '.join(sorted({'.pdf'}))}",
+            f"Supported formats: {supported_formats_message()}",
             file=sys.stderr,
         )
         sys.exit(1)

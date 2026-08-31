@@ -74,3 +74,54 @@ class TestMagicByteSniffing:
                     extract_single_file(Path(tmp_path), "text", "no")
         finally:
             Path(tmp_path).unlink()
+
+
+class TestEmptyVsMissingSemantics:
+    """A successful extraction of a text-less PDF must NOT cascade into the
+    next backend, and must NOT be reported as 'no extractor installed'."""
+
+    def _pdf(self, tmp_path):
+        p = Path(tmp_path) / "paper.pdf"
+        p.write_bytes(b"%PDF-1.4\n...not really parsed, extractors are mocked...")
+        return p
+
+    def test_empty_result_from_first_backend_succeeds(self, tmp_path):
+        pdf = self._pdf(tmp_path)
+        with mock.patch("paper_to_skill.extractor.prepare_dependencies"), \
+             mock.patch("paper_to_skill.extractor.extract_with_pdftotext", return_value=""), \
+             mock.patch("paper_to_skill.extractor.extract_with_pypdf") as pypdf, \
+             mock.patch("paper_to_skill.extractor.count_pages", return_value=1):
+            res = extract_single_file(pdf, "text", "no")
+        assert res["extraction_method"] == "pdftotext"
+        assert res["text"] == ""
+        pypdf.assert_not_called()  # no cascade past a successful empty extraction
+
+    def test_all_backends_missing_still_raises(self, tmp_path):
+        pdf = self._pdf(tmp_path)
+        with mock.patch("paper_to_skill.extractor.prepare_dependencies"), \
+             mock.patch("paper_to_skill.extractor.extract_with_pdftotext", return_value=None), \
+             mock.patch("paper_to_skill.extractor.extract_with_pypdf", return_value=None), \
+             mock.patch("paper_to_skill.extractor.extract_with_pdfminer", return_value=None):
+            with pytest.raises(ExtractionError, match="Install one of"):
+                extract_single_file(pdf, "text", "no")
+
+    def test_second_backend_used_when_first_missing(self, tmp_path):
+        pdf = self._pdf(tmp_path)
+        with mock.patch("paper_to_skill.extractor.prepare_dependencies"), \
+             mock.patch("paper_to_skill.extractor.extract_with_pdftotext", return_value=None), \
+             mock.patch("paper_to_skill.extractor.extract_with_pypdf", return_value="   "), \
+             mock.patch("paper_to_skill.extractor.extract_with_pdfminer") as pdfminer, \
+             mock.patch("paper_to_skill.extractor.count_pages", return_value=1):
+            res = extract_single_file(pdf, "text", "no")
+        assert res["extraction_method"] == "pypdf"
+        pdfminer.assert_not_called()
+
+    def test_technical_empty_docling_result_does_not_fall_back(self, tmp_path):
+        pdf = self._pdf(tmp_path)
+        with mock.patch("paper_to_skill.extractor.prepare_dependencies"), \
+             mock.patch("paper_to_skill.extractor.extract_with_docling", return_value=""), \
+             mock.patch("paper_to_skill.extractor.extract_with_pdftotext") as pdftotext, \
+             mock.patch("paper_to_skill.extractor.count_pages", return_value=1):
+            res = extract_single_file(pdf, "technical", "no")
+        assert res["extraction_method"] == "docling"
+        pdftotext.assert_not_called()
