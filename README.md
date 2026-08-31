@@ -46,19 +46,19 @@ pip install paper-to-skill[all]
 **Claude Code:**
 ```bash
 mkdir -p ~/.claude/skills/
-git clone https://github.com/FireJason-404/paper-to-skill.git ~/.claude/skills/paper-to-skill/
+git clone https://github.com/igeng/paper-to-skill.git ~/.claude/skills/paper-to-skill/
 ```
 
 **OpenCode:**
 ```bash
 mkdir -p ~/.opencode/skills/
-git clone https://github.com/FireJason-404/paper-to-skill.git ~/.opencode/skills/paper-to-skill/
+git clone https://github.com/igeng/paper-to-skill.git ~/.opencode/skills/paper-to-skill/
 ```
 
 ### Option 3: Install from source
 
 ```bash
-git clone https://github.com/FireJason-404/paper-to-skill.git
+git clone https://github.com/igeng/paper-to-skill.git
 cd paper-to-skill
 pip install -e .
 ```
