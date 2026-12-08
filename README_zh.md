@@ -1,6 +1,6 @@
 # paper-to-skill
 
-**将学术论文 PDF 转换为结构化的 Agent 技能 — 可在 Claude Code 或 OpenCode 中随时调用、学习和参考。**
+**将学术论文 PDF 转换为结构化的 Agent 技能 — 可在 Claude Code、Codex、OpenCode 或 DeepSeek Harness (DSH) 中随时调用、学习和参考。**
 
 [English](README.md) | 中文
 

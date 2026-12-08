@@ -1,6 +1,8 @@
 # paper-to-skill
 
-**Turn research paper PDFs into structured agent skills — ready to study, reference, and use while you work in Claude Code or OpenCode.**
+**Turn research paper PDFs into structured agent skills — ready to study, reference, and use while you work in Claude Code, Codex, OpenCode, or DeepSeek Harness (DSH).**
+
+English | [中文](README_zh.md)
 
 ## What It Does
 
