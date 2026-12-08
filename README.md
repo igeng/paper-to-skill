@@ -29,7 +29,11 @@ without restarting the session.
 
 ## Installation
 
-### Option 1: Install via pip (recommended)
+### Option 1: Install via pip (not published yet)
+
+> **Note**: `paper-to-skill` is not on PyPI yet — the command below is reserved for
+> the first published release. Until then use Option 2 (agent skill) or Option 3
+> (source install).
 
 ```bash
 pip install paper-to-skill
@@ -71,6 +75,10 @@ A project-local install (`<project>/.dsh/skills/paper-to-skill/`) is also discov
 DSH and takes priority for sessions inside that project. The cloned bundle is
 self-contained: `scripts/extract.py` imports `paper_to_skill/` from the bundle, so no
 separate `pip install` is strictly required.
+
+> **Install the whole repository.** A directory containing only `SKILL.md`,
+> `references/`, and `scripts/` cannot import `paper_to_skill/` and fails with
+> `ModuleNotFoundError: paper_to_skill`.
 
 **OpenCode:**
 ```bash
@@ -208,7 +216,9 @@ Each section file includes:
 - **Before**: Re-read papers every session, lose context between conversations, manually search for methods
 - **After**: Your agent loads paper knowledge on-demand, navigates to relevant sections, and applies methods directly
 
-Typical conversion: a 15-page paper → ~8K tokens total skill (loaded on-demand, not all at once)
+Typical conversion: a 15-page paper yields ~8K tokens of extracted text; the generated
+skill (SKILL.md + 5–7 sections + glossary/methods/cheatsheet) is typically ~15–20K tokens
+and is loaded on demand, not all at once.
 
 ## Project Structure
 
@@ -232,6 +242,9 @@ paper-to-skill/
 │   └── parsers/
 │       ├── __init__.py
 │       └── pdf.py              # PDF extraction backends (pdftotext, pypdf, pdfminer, docling)
+├── tools/
+│   ├── validate_skill.py       # Audit SKILL.md against host-agent rules
+│   └── validate_generated_skill.py  # Check a generated skill's structure and budgets
 ├── tests/
 ├── pyproject.toml
 ├── README.md
@@ -247,6 +260,11 @@ paper-to-skill/
   - `pdfminer.six` — pure Python fallback
   - `docling` — for technical papers with tables/formulas (optional)
 
+Shell support for the skill workflow: macOS/Linux use bash; on native Windows, Claude
+Code uses Git Bash (Git for Windows) for its Bash tool when available and otherwise its
+PowerShell tool, while DSH uses `pwsh`. The Python CLI itself is shell-agnostic — on
+Windows use `python` (or `py -3`) instead of `python3`.
+
 ## Dependency Check
 
 Run the preflight check to see what's installed:
@@ -255,11 +273,12 @@ Run the preflight check to see what's installed:
 paper-to-skill --check
 # or
 python3 scripts/extract.py --check
+# Windows: python scripts\extract.py --check
 ```
 
 ## Acknowledgments
 
-This project is inspired by and adapted from [book-to-skill](https://github.com/virgiliojr94/book-to-skill) by [@virgiliojr94](https://github.com/virgiliojr94). The original project converts books into structured agent skills. paper-to-skill adapts this concept for research paper PDFs, adding academic-specific features such as research motivation extraction, methodology analysis, hypothesis identification, and support for both Claude Code and OpenCode agents.
+This project is inspired by and adapted from [book-to-skill](https://github.com/virgiliojr94/book-to-skill) by [@virgiliojr94](https://github.com/virgiliojr94). The original project converts books into structured agent skills. paper-to-skill adapts this concept for research paper PDFs, adding academic-specific features such as research motivation extraction, methodology analysis, hypothesis identification, and support for Claude Code, Codex, OpenCode, and DeepSeek Harness (DSH) agents.
 
 ## License
 

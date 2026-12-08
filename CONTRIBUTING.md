@@ -37,6 +37,7 @@ paper-to-skill/
 │   └── parsers/pdf.py           # PDF extraction backends (pdftotext, pypdf, pdfminer, docling)
 ├── tools/
 │   ├── validate_skill.py        # SKILL.md audit against host agent rules
+│   ├── validate_generated_skill.py  # Generated skill structure/budget check
 │   └── discovery_tax.py         # Token cost comparison tool
 └── tests/
 ```

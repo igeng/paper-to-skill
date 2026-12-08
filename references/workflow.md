@@ -187,10 +187,6 @@ Read `<tempdir>/paper_skill_work/metadata.json` and present the user with an est
    Output (skill files generated/updated):  ~<N>K tokens
    Total:                           ~<N>K tokens
 
-   Reference prices (as of 2025):
-   Claude Sonnet 4.5 → ~$<X> USD
-   Claude Haiku 4.5  → ~$<X> USD
-
    ⏱  Estimated time: ~<N> minutes
 
 📁 Files to be generated/updated:
@@ -203,7 +199,6 @@ Read `<tempdir>/paper_skill_work/metadata.json` and present the user with an est
 - Input tokens ≈ `estimated_tokens` from metadata × 1.3 (prompts overhead per section pass)
 - Output tokens ≈ sections × per-section budget + 4,000 (SKILL.md) + 4,500 (glossary + methods + cheatsheet)
   - Per-section budget midpoint by `PAPER_TYPE`: `text` ≈ 1,000, `technical` ≈ 1,800
-- Price: Sonnet input=$3/MTok output=$15/MTok — Haiku input=$0.80/MTok output=$4/MTok
 - Time: ~30–60s per section for generation; extraction time varies by PDF size
 
 Wait for the user to confirm before proceeding. If they say "analyze only", switch to Mode 2.
@@ -212,21 +207,22 @@ Wait for the user to confirm before proceeding. If they say "analyze only", swit
 
 ## Step 2.6 — REPL-style access for large paper collections (> 50k tokens)
 
-For paper collections over ~50k tokens, prefer programmatic probes over reading the whole file:
+For paper collections over ~50k tokens, prefer programmatic probes over reading
+the whole file. Use the host's file tools (these work on every host, including
+DSH and Windows):
 
-```bash
-# Size check
-wc -w "$FULL_TEXT_PATH"
+- **Size check** — read `metadata.json` (`words`, `estimated_tokens`) or count lines.
+- **Find section offsets** — run the extraction first (Step 2) and use the
+  `section_headings` list in `metadata.json` (title + line number), or the
+  host's grep/search tool on `full_text.txt`.
+- **Pull only one section** — read `full_text.txt` with `offset`/`limit`
+  around the heading line, or `Get-Content <path> | Select-Object -Skip <n> -First <m>`
+  on PowerShell.
+- **Verify a concept is mentioned** — host grep/search tool, or
+  `Select-String -Path <path> -Pattern "<term>"` on PowerShell.
 
-# Find section offsets
-grep -n -E "^\s*(Abstract|Introduction|Method|Results|Discussion|Conclusion)" "$FULL_TEXT_PATH" | head -40
-
-# Pull only the section you need
-sed -n '<start>,<end>p' "$FULL_TEXT_PATH"
-
-# Verify a concept is actually mentioned
-grep -c -i "transformer\|attention" "$FULL_TEXT_PATH"
-```
+POSIX equivalents remain available when a POSIX shell is the host shell:
+`wc -w`, `grep -n`, `sed -n '<start>,<end>p'`.
 
 On single papers under 50k tokens, a single read is fine.
 
@@ -353,7 +349,7 @@ If the skill directory already exists, prompt:
 📄 Paper: <title> — <author(s)>
 📐 Mode: <PAPER_TYPE> | Depth: <DEPTH>
 📁 Output: <SKILLS_HOME>/<skill_name>/
-💰 Est. cost: ~<N>K tokens (~$<X> USD)
+💰 Est. cost: ~<N>K tokens
 📑 <N> sections will be generated
 
 Proceed?
@@ -367,6 +363,10 @@ Wait for the user. Once confirmed, Steps 6–10 run without further pauses.
 
 ```bash
 mkdir -p "$SKILLS_HOME/<skill_name>/sections"
+```
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$SKILLS_HOME/<skill_name>/sections" | Out-Null
 ```
 
 ---
@@ -385,6 +385,11 @@ For EACH major section identified in Step 3, create `$SKILLS_HOME/<skill_name>/s
 **Adapt emphasis based on `PAPER_TYPE`:**
 - `technical` → prioritize "Formulas & Algorithms", "Tables & Figures", "Implementation Details"
 - `text` → prioritize "Theoretical Framework", "Key Arguments", "Conceptual Models"
+
+**Keep the heading titles below exactly as written** (generated indexes and linters
+depend on them). Mark every number copied from the paper with `(paper)`; mark numbers
+you derive (e.g. parameter counts, cost ratios) with `(derived)` and show the formula.
+Never present a derived value as a paper result.
 
 ```markdown
 # Section N: <Full Title>
@@ -469,6 +474,9 @@ Avoid: bare term→definition rows (that's the glossary), and prose paragraphs (
 ---
 
 ## Step 9 — Generate the master SKILL.md
+
+**Write this file last**, after all section and supporting files exist, so hosts that
+watch the skill directory do not expose a half-built skill.
 
 **CRITICAL TOKEN BUDGET: Keep SKILL.md body under 4,000 tokens.**
 

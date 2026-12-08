@@ -29,7 +29,10 @@ paper-to-skill 能将一篇或多篇学术论文 PDF 转换为结构化的按需
 
 ## 安装方式
 
-### 方式一：通过 pip 安装（推荐）
+### 方式一：通过 pip 安装（暂未发布到 PyPI）
+
+> **说明**：`paper-to-skill` 尚未发布到 PyPI——下面的命令为未来版本保留。
+> 当前请使用方式二（作为 Agent 技能安装）或方式三（从源码安装）。
 
 ```bash
 pip install paper-to-skill
@@ -69,6 +72,9 @@ git clone https://github.com/igeng/paper-to-skill.git ~/.dsh/skills/paper-to-ski
 ```
 也可以安装到项目本地目录（`<project>/.dsh/skills/paper-to-skill/`），该目录在项目内会话中优先级更高。
 克隆下来的技能包是自包含的：`scripts/extract.py` 会从技能包内导入 `paper_to_skill/`，因此不强制要求额外 `pip install`。
+
+> **请安装完整仓库**：只包含 `SKILL.md`、`references/`、`scripts/` 的目录无法导入
+> `paper_to_skill/`，会报 `ModuleNotFoundError: paper_to_skill`。
 
 **OpenCode：**
 ```bash
@@ -206,7 +212,7 @@ paper-to-skill 适用于：
 - **使用前**：每次会话都要重新阅读论文，对话间丢失上下文，手动搜索方法
 - **使用后**：Agent 按需加载论文知识，导航到相关章节，直接应用方法
 
-典型转换效果：15 页论文 → 约 8K tokens 的技能（按需加载，非全部一次性加载）
+典型转换效果：15 页论文抽取文本约 8K tokens；生成的技能（SKILL.md + 5–7 个章节 + glossary/methods/cheatsheet）通常约 15–20K tokens，按需加载，并非全部一次性加载。
 
 ## 项目结构
 
@@ -230,6 +236,9 @@ paper-to-skill/
 │   └── parsers/
 │       ├── __init__.py
 │       └── pdf.py              # PDF 提取后端
+├── tools/
+│   ├── validate_skill.py       # 按宿主 Agent 规则审计 SKILL.md
+│   └── validate_generated_skill.py  # 校验生成技能的结构与 token 预算
 ├── tests/
 ├── pyproject.toml
 ├── README.md                   # 英文文档
@@ -245,6 +254,10 @@ paper-to-skill/
   - `pdfminer.six` — 纯 Python 后备方案
   - `docling` — 用于含表格/公式的技术论文（可选）
 
+技能工作流的 shell 支持：macOS/Linux 使用 bash；原生 Windows 上，Claude Code 在安装了
+Git for Windows 时使用 Git Bash（Bash 工具），否则使用 PowerShell 工具；DSH 使用 `pwsh`。
+Python CLI 本身与 shell 无关——Windows 上请使用 `python`（或 `py -3`）而非 `python3`。
+
 ## 依赖检查
 
 运行预检命令查看已安装的工具：
@@ -253,11 +266,12 @@ paper-to-skill/
 paper-to-skill --check
 # 或
 python3 scripts/extract.py --check
+# Windows：python scripts\extract.py --check
 ```
 
 ## 致谢
 
-本项目受 [@virgiliojr94](https://github.com/virgiliojr94) 的 [book-to-skill](https://github.com/virgiliojr94/book-to-skill) 启发并在其基础上改编。原项目将书籍转换为结构化的 Agent 技能。paper-to-skill 将这一概念适配到学术论文 PDF，增加了学术特定功能，如研究动机提取、方法论分析、假设识别，并支持 Claude Code 和 OpenCode 两种 Agent。
+本项目受 [@virgiliojr94](https://github.com/virgiliojr94) 的 [book-to-skill](https://github.com/virgiliojr94/book-to-skill) 启发并在其基础上改编。原项目将书籍转换为结构化的 Agent 技能。paper-to-skill 将这一概念适配到学术论文 PDF，增加了学术特定功能，如研究动机提取、方法论分析、假设识别，并支持 Claude Code、Codex、OpenCode 与 DeepSeek Harness (DSH) 等 Agent。
 
 ## 许可证
 
