@@ -17,8 +17,15 @@ The generated skill includes:
 
 | Agent | Personal Skill Root | Project-local Root |
 |-------|--------------------|--------------------|
+| **DeepSeek Harness (DSH)** | `<dshHome>/skills/` (default `~/.dsh/skills/`), `~/.agents/skills/` | `<project>/.dsh/skills/`, `<project>/.agents/skills/` |
 | **Claude Code** | `~/.claude/skills/` | `.claude/skills/` |
+| **Codex** | `~/.Codex/skills/` | `.Codex/skills/` |
 | **OpenCode** | `~/.opencode/skills/` | `.opencode/skills/` |
+
+For DSH, `<project>` is the nearest ancestor containing `.git`; without one, the
+current working directory is used. Project-local roots outrank personal roots, and
+DSH refreshes its skill catalog between steps — a newly generated skill is callable
+without restarting the session.
 
 ## Installation
 
@@ -48,6 +55,22 @@ pip install paper-to-skill[all]
 mkdir -p ~/.claude/skills/
 git clone https://github.com/igeng/paper-to-skill.git ~/.claude/skills/paper-to-skill/
 ```
+
+**Codex:**
+```bash
+mkdir -p ~/.Codex/skills/
+git clone https://github.com/igeng/paper-to-skill.git ~/.Codex/skills/paper-to-skill/
+```
+
+**DeepSeek Harness (DSH):**
+```bash
+mkdir -p ~/.dsh/skills/
+git clone https://github.com/igeng/paper-to-skill.git ~/.dsh/skills/paper-to-skill/
+```
+A project-local install (`<project>/.dsh/skills/paper-to-skill/`) is also discovered by
+DSH and takes priority for sessions inside that project. The cloned bundle is
+self-contained: `scripts/extract.py` imports `paper_to_skill/` from the bundle, so no
+separate `pip install` is strictly required.
 
 **OpenCode:**
 ```bash
@@ -98,7 +121,7 @@ paper-to-skill ~/papers/paper.pdf --mode technical
 paper-to-skill --check
 ```
 
-### Inside Claude Code / OpenCode
+### Inside Claude Code / Codex / OpenCode / DSH
 
 Once installed as a skill, simply say in your agent:
 

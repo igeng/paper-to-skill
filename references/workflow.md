@@ -47,10 +47,11 @@
 
 This converter can run from multiple skill systems. When looking for this converter's helper script or writing the generated paper skill, prefer these locations in order:
 
-1. Claude Code personal skills: `~/.claude/skills/`
-2. OpenCode personal skills: `~/.opencode/skills/`
-3. Project-local Claude skills: `.claude/skills/`
-4. Project-local OpenCode skills: `.opencode/skills/`
+1. DeepSeek Harness (DSH): the base directory DSH reports in `<skill_resources>`, then `<dshHome>/skills/`, `~/.agents/skills/`, `<project>/.dsh/skills/`, `<project>/.agents/skills/`
+2. Claude Code personal skills: `~/.claude/skills/`
+3. Codex personal skills: `~/.Codex/skills/`
+4. OpenCode personal skills: `~/.opencode/skills/`
+5. Project-local roots: `.dsh/skills/`, `.agents/skills/`, `.claude/skills/`, `.Codex/skills/`, `.opencode/skills/`
 
 For **generated** paper skills, pick a destination that the user's host agent can actually discover (see Step 5). When more than one valid root exists, ask the user once and remember the answer for the session.
 
@@ -139,36 +140,30 @@ Store the answer as `PAPER_TYPE`:
 
 ## Step 2 — Extract text from the source PDFs
 
-Run the extraction script, passing the input paths:
+Resolve the converter's `scripts/extract.py` from the skill's reported base directory
+(DSH: the `<skill_resources>` Base directory) or from the locations in "Skill Locations"
+above, then run it with a Python >= 3.9 interpreter discovered for the current host.
+
+POSIX (bash):
 
 ```bash
-SCRIPT_PATH=""
-for candidate in \
-  "$HOME/.claude/skills/paper-to-skill/scripts/extract.py" \
-  "$HOME/.opencode/skills/paper-to-skill/scripts/extract.py" \
-  ".claude/skills/paper-to-skill/scripts/extract.py" \
-  ".opencode/skills/paper-to-skill/scripts/extract.py"
-do
-  if [ -f "$candidate" ]; then
-    SCRIPT_PATH="$candidate"
-    break
-  fi
-done
-
-if [ -z "$SCRIPT_PATH" ]; then
-  echo "Could not find scripts/extract.py for paper-to-skill" >&2
-  exit 1
-fi
-
-PYTHON_BIN="${PYTHON_BIN:-python3}"
-if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
-  PYTHON_BIN="python"
-fi
-
-"$PYTHON_BIN" "$SCRIPT_PATH" $INPUT_PATHS --mode <PAPER_TYPE> --install-missing ask
+PYTHON_BIN="$(command -v python3 || command -v python)"
+"$PYTHON_BIN" "$SKILL_DIR/scripts/extract.py" $INPUT_PATHS --mode <PAPER_TYPE> --install-missing ask
 ```
 
-**Tip — preflight the environment:** run `"$PYTHON_BIN" "$SCRIPT_PATH" --check` to print a report of which extractors are installed.
+Windows / DeepSeek Harness (pwsh):
+
+```powershell
+$PYTHON_BIN = (Get-Command python -ErrorAction SilentlyContinue).Source
+if (-not $PYTHON_BIN) { $PYTHON_BIN = (Get-Command py -ErrorAction SilentlyContinue).Source }
+& $PYTHON_BIN "$SKILL_DIR\scripts\extract.py" <INPUT_PATHS> --mode <PAPER_TYPE> --install-missing ask
+```
+
+Do not assume `python3` exists (Windows often has only `python` or `py -3`), and do not
+assume a POSIX shell when running under DSH on Windows. Pass `--install-missing no`
+when package installation must not be attempted.
+
+**Tip — preflight the environment:** run `"$PYTHON_BIN" "$SKILL_DIR/scripts/extract.py" --check` to print a report of which extractors are installed.
 
 This creates:
 - `<tempdir>/paper_skill_work/full_text.txt` — combined extracted text of all sources
@@ -316,15 +311,19 @@ Default to author-concept format.
 **Never proceed to Step 6 until the user has confirmed the output path.** Resolve in this order:
 
 1. **User passed `--output <dir>`** → `SKILLS_HOME = <dir>` resolved to an absolute path.
-2. **User says "save here" or "current directory"** → use `./.claude/skills/`.
+2. **User says "save here" or "current directory"** → use the running host's project-local root: DSH `./.dsh/skills/`, Claude Code `./.claude/skills/`, Codex `./.Codex/skills/`, OpenCode `./.opencode/skills/`.
 3. **Auto-detect** → probe the filesystem for existing skill roots:
 
 | Host agent | Personal root | Project-local root |
 |---|---|---|
+| **DeepSeek Harness (DSH)** | `<dshHome>/skills` (default `~/.dsh/skills`), `~/.agents/skills` | `<project>/.dsh/skills`, `<project>/.agents/skills` |
 | **Claude Code** | `~/.claude/skills` | `.claude/skills` |
+| **Codex** | `~/.Codex/skills` | `.Codex/skills` |
 | **OpenCode** | `~/.opencode/skills` | `.opencode/skills` |
 
-Pick the first existing root. If none exist, default to the personal root.
+Pick the first existing root in the running host's priority order (DSH ranks
+`<project>/.dsh/skills` first, then `<project>/.agents/skills`, `<dshHome>/skills`,
+`~/.agents/skills`). If none exist, default to the personal root.
 
 ### 5c: Confirm with user
 
@@ -547,22 +546,17 @@ or ask the agent directly.
 ## Step 10 — Cleanup and report
 
 ```bash
-PYTHON_BIN="${PYTHON_BIN:-python3}"
-if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
-  PYTHON_BIN="python"
-fi
-
-"$PYTHON_BIN" - <<'PY'
-import os
-import shutil
-import tempfile
-from pathlib import Path
-shutil.rmtree(
-    os.environ.get("PAPER_SKILL_WORKDIR", Path(tempfile.gettempdir()) / "paper_skill_work"),
-    ignore_errors=True,
-)
-PY
+# POSIX
+rm -rf "${PAPER_SKILL_WORKDIR:-/tmp/paper_skill_work}"
 ```
+
+```powershell
+# Windows / DSH (pwsh)
+Remove-Item -Recurse -Force $env:PAPER_SKILL_WORKDIR -ErrorAction SilentlyContinue
+```
+
+The workdir path is reported in `metadata.json` (`output_text`) and defaults to
+`<tempdir>/paper_skill_work`.
 
 Then report to the user:
 
@@ -587,7 +581,9 @@ Usage:
   Ask <skill_name> for sec<N>           → dive into a specific section
 
 Reload (if your agent doesn't auto-detect new skills):
+  DSH:          usually none — the skill catalog refreshes between steps
   Claude Code:  restart the session
+  Codex:        restart the session
   OpenCode:     restart the session
 ```
 

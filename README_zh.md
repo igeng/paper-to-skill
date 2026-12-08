@@ -19,8 +19,13 @@ paper-to-skill 能将一篇或多篇学术论文 PDF 转换为结构化的按需
 
 | Agent | 个人技能目录 | 项目本地目录 |
 |-------|-------------|-------------|
+| **DeepSeek Harness (DSH)** | `<dshHome>/skills/`（默认 `~/.dsh/skills/`）、`~/.agents/skills/` | `<project>/.dsh/skills/`、`<project>/.agents/skills/` |
 | **Claude Code** | `~/.claude/skills/` | `.claude/skills/` |
+| **Codex** | `~/.Codex/skills/` | `.Codex/skills/` |
 | **OpenCode** | `~/.opencode/skills/` | `.opencode/skills/` |
+
+对 DSH 而言，`<project>` 是最近的包含 `.git` 的上级目录；没有则使用当前工作目录。
+项目本地目录优先于个人目录，且 DSH 会在步骤之间刷新技能目录——新生成的技能无需重启会话即可调用。
 
 ## 安装方式
 
@@ -50,6 +55,20 @@ pip install paper-to-skill[all]
 mkdir -p ~/.claude/skills/
 git clone https://github.com/igeng/paper-to-skill.git ~/.claude/skills/paper-to-skill/
 ```
+
+**Codex：**
+```bash
+mkdir -p ~/.Codex/skills/
+git clone https://github.com/igeng/paper-to-skill.git ~/.Codex/skills/paper-to-skill/
+```
+
+**DeepSeek Harness (DSH)：**
+```bash
+mkdir -p ~/.dsh/skills/
+git clone https://github.com/igeng/paper-to-skill.git ~/.dsh/skills/paper-to-skill/
+```
+也可以安装到项目本地目录（`<project>/.dsh/skills/paper-to-skill/`），该目录在项目内会话中优先级更高。
+克隆下来的技能包是自包含的：`scripts/extract.py` 会从技能包内导入 `paper_to_skill/`，因此不强制要求额外 `pip install`。
 
 **OpenCode：**
 ```bash
@@ -100,7 +119,7 @@ paper-to-skill ~/papers/paper.pdf --mode technical
 paper-to-skill --check
 ```
 
-### 在 Claude Code / OpenCode 中使用
+### 在 Claude Code / Codex / OpenCode / DSH 中使用
 
 安装为技能后，在 Agent 中直接说：
 
