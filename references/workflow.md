@@ -230,14 +230,19 @@ On single papers under 50k tokens, a single read is fine.
 
 ## Step 3 — Analyze paper structure
 
-Read the first 8,000 characters of the extracted `full_text.txt` to identify:
-- Paper **title** and **author(s)**
-- **Section structure** (Abstract, Introduction, Methods, Results, Discussion, Conclusion)
-- **Research motivation** (the real-world problem or gap that drove this research)
-- **Core research question(s)** and subject domain
-- Approximate number of major sections
+Read the extracted `full_text.txt` together with `metadata.json`:
 
-Then scan for section headings throughout the paper.
+- Use `section_headings` from `metadata.json` (each entry has `title` and `line`) as
+  the candidate section list — it already includes numbered domain-specific headings
+  such as `3 Model Architecture`.
+- Read the first 8,000 characters of `full_text.txt` to identify:
+  - Paper **title** and **author(s)**
+  - **Section structure** (Abstract, Introduction, Methods, Results, Discussion, Conclusion)
+  - **Research motivation** (the real-world problem or gap that drove this research)
+  - **Core research question(s)** and subject domain
+  - Approximate number of major sections
+- If `section_headings` is empty or clearly incomplete, scan the full text for
+  headings before generating section files.
 
 **If mode is "Analyze Only":** produce the extraction report now and stop. Structure:
 ```
