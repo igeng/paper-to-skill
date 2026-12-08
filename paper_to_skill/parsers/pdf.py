@@ -18,9 +18,19 @@ def extract_with_pdftotext(pdf_path: str) -> str | None:
         pdf_path = os.path.abspath(pdf_path)
         result = subprocess.run(
             ["pdftotext", "-layout", pdf_path, "-"],
-            capture_output=True, text=True, timeout=120
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
         )
         if result.returncode == 0:
+            if result.stdout is None:
+                print(
+                    "  [warn] pdftotext produced no decodable output",
+                    file=sys.stderr,
+                )
+                return None
             return result.stdout
     except Exception as e:
         print(f"  [warn] extract_with_pdftotext failed: {type(e).__name__}: {e}", file=sys.stderr)
@@ -88,9 +98,14 @@ def count_pages(pdf_path: str) -> int:
         try:
             pdf_path = os.path.abspath(pdf_path)
             result = subprocess.run(
-                ["pdfinfo", pdf_path], capture_output=True, text=True, timeout=15
+                ["pdfinfo", pdf_path],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=15,
             )
-            for line in result.stdout.splitlines():
+            for line in (result.stdout or "").splitlines():
                 if line.startswith("Pages:"):
                     return int(line.split(":")[1].strip())
         except Exception:

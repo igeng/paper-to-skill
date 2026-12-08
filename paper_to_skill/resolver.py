@@ -133,6 +133,38 @@ def _is_heading(line: str) -> bool:
     return bool(_SECTION_TAIL.match(rest))
 
 
+# ── Numbered-title fallback for domain-specific headings ───────────────────
+# Papers often use headings that are not in the fixed label lists above
+# ("3 Model Architecture", "4 Why Self-Attention", "5 Training").  Only
+# top-level numbers are considered, and title-case guards keep numbered list
+# items / prose ("3 Experiments show…", "1 This is item one.") out.
+_NUMBERED_HEADING = re.compile(
+    r"^\s*(\d{1,2})\.?\s+([A-ZÀ-Þ][^\n]{1,60})$"
+)
+_NUMBERED_HEADING_STOPWORDS = frozenset({
+    "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of",
+    "on", "or", "the", "to", "via", "vs", "with", "without", "using",
+})
+_NUMBERED_HEADING_MAX_WORDS = 10
+
+
+def _is_numbered_heading(line: str) -> bool:
+    """Detect single-level numbered headings with title-case guards."""
+    m = _NUMBERED_HEADING.match(line)
+    if not m:
+        return False
+    title = m.group(2).strip()
+    if not title or title[-1] in ".,;:!?":
+        return False
+    words = re.findall(r"[A-Za-zÀ-Þ0-9][\w\-'’]*", title)
+    if not words or len(words) > _NUMBERED_HEADING_MAX_WORDS:
+        return False
+    for word in words:
+        if word[0].islower() and word.lower() not in _NUMBERED_HEADING_STOPWORDS:
+            return False
+    return True
+
+
 # ── Table-of-contents detection (multi-language) ────────────────────────────
 _TOC_WORDS = (
     "table of contents", "contents", "índice", "sumário",   # EN / ES / PT
@@ -318,13 +350,15 @@ def detect_paper_structure(text: str) -> dict:
 
     # First pass: collect validated headings and their categories
     sections_found: list[str] = []
+    section_entries: list[dict] = []
     section_types: dict[str, int] = {}
     has_toc = bool(_TOC_PATTERN.search(text[:30000]))
 
-    for line in lines:
+    for line_number, line in enumerate(lines, start=1):
         s = line.strip()
-        if _is_heading(s):
+        if _is_heading(s) or _is_numbered_heading(s):
             sections_found.append(s)
+            section_entries.append({"title": s, "line": line_number})
             cat = _classify_section(s)
             section_types[cat] = section_types.get(cat, 0) + 1
 
@@ -353,6 +387,7 @@ def detect_paper_structure(text: str) -> dict:
 
     return {
         "sections_detected": sections_detected,
+        "section_headings": section_entries,
         "section_headings_sample": sections_found[:15],
         "has_abstract": has_abstract,
         "has_references": has_references,

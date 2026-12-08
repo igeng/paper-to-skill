@@ -142,6 +142,13 @@ def prepare_dependencies(extraction_mode: str, install_mode: str) -> None:
 
 def run_dependency_check() -> int:
     print("paper-to-skill — dependency check\n")
+    print(f"Interpreter: Python {sys.version.split()[0]} ({sys.executable})")
+    version_ok = sys.version_info >= (3, 9)
+    if not version_ok:
+        print(
+            "  ✗ Python >=3.9 is required; upgrade the interpreter before extraction.\n",
+            file=sys.stderr,
+        )
 
     missing_pip_packages: list[str] = []
     missing_system: list[tuple[str, str]] = []
@@ -190,7 +197,7 @@ def run_dependency_check() -> int:
 
     if not missing_pip_packages and not missing_system:
         print("All optional dependencies are installed. You're ready.")
-        return 0
+        return 0 if version_ok else 1
 
     print("To enable the best extractor, install the missing pieces:\n")
     if missing_pip_packages:
@@ -201,4 +208,4 @@ def run_dependency_check() -> int:
         "\nNote: missing Python packages are optional — most formats fall back to a "
         "stdlib parser."
     )
-    return 0
+    return 0 if version_ok else 1

@@ -151,6 +151,56 @@ This is the reference section.
         assert result["sections_detected"] >= 2
 
 
+    # ── Numbered-title fallback (domain-specific headings) ────────────────
+
+    def test_numbered_domain_headings_are_detected(self):
+        text = (
+            "Abstract\nAbstract body.\n"
+            "1 Introduction\nIntro body.\n"
+            "2 Background\nBackground body.\n"
+            "3 Model Architecture\nModel body.\n"
+            "4 Why Self-Attention\nWhy body.\n"
+            "5 Training\nTraining body.\n"
+            "6 Results\nResults body.\n"
+            "7 Conclusion\nConclusion body.\n"
+            "References\nRefs.\n"
+        )
+        result = detect_paper_structure(text)
+        titles = [entry["title"] for entry in result["section_headings"]]
+        for expected in (
+            "3 Model Architecture",
+            "4 Why Self-Attention",
+            "5 Training",
+        ):
+            assert expected in titles
+        assert result["sections_detected"] == 9
+        assert all(isinstance(entry["line"], int) for entry in result["section_headings"])
+
+    def test_numbered_prose_is_not_a_heading(self):
+        text = (
+            "3 Experiments show that scaling helps.\n"
+            "1 This is item one.\n"
+            "12 GPU-hours are used.\n"
+        )
+        result = detect_paper_structure(text)
+        assert result["sections_detected"] == 0
+
+    def test_numbered_title_with_connectors_and_dots(self):
+        text = "3. Encoder and Decoder Stacks\nbody\n4 Position-wise Feed-Forward Networks\nbody\n"
+        result = detect_paper_structure(text)
+        assert [entry["title"] for entry in result["section_headings"]] == [
+            "3. Encoder and Decoder Stacks",
+            "4 Position-wise Feed-Forward Networks",
+        ]
+
+    def test_section_headings_include_line_numbers(self):
+        result = detect_paper_structure("Abstract\nbody\n1 Introduction\nbody\n")
+        assert result["section_headings"] == [
+            {"title": "Abstract", "line": 1},
+            {"title": "1 Introduction", "line": 3},
+        ]
+
+
 class TestParseArguments:
     def test_basic(self):
         paths, mode, install = parse_arguments(
