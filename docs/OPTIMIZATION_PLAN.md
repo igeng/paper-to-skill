@@ -139,3 +139,6 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
 - `tools/validate_skill.py SKILL.md` → Claude lens 0 error；OpenCode lens 1 条预期 WARN
 - DSH 已安装技能抽取 → `pdftotext`、9 sections
 - 生成技能校验器 → 0 error / 1 warning（历史产物 03 节 3,534 tokens 超 3,000 软预算）
+- GitHub Actions：Windows 及 Python 3.10–3.13、smoke、lint、validate 作业通过；Python 3.9
+  作业因 `ubuntu-latest` 升级到 Ubuntu 26.04（setup-python 无 3.9 构建）失败，已将该
+  矩阵项固定到 `ubuntu-24.04`。
