@@ -229,6 +229,12 @@ python tools/eval_skill.py --validate-datasets evals
 python tools/eval_skill.py --static --paper attention-is-all-you-need \
   --skill-dir ~/.dsh/skills/vaswani-attention \
   --metadata /tmp/paper_skill_work/metadata.json
+
+# 运行时成对评测（需要 OpenAI 兼容 API，见 evals/README.md）
+python tools/eval_skill.py --runtime --paper attention-is-all-you-need \
+  --skill-dir ~/.dsh/skills/vaswani-attention \
+  --metadata /tmp/paper_skill_work/metadata.json \
+  --api-config /path/to/eval-api.json --out eval-runtime-report.json
 ```
 
 初始阈值：validator 0 error、章节覆盖率 ≥90%、必需术语 ≥90%、golden 问题术语

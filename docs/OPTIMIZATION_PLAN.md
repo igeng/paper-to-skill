@@ -161,5 +161,11 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
 - 实测（示例 `vaswani-attention` + Attention metadata）：section coverage 7/7、
   artifact 100%、required terms 12/12、trigger proxy F1 0.88、per-query load
   ≈3,754 tokens；唯一 warning 为历史 03 节超预算；
-- 尚未实现（按计划后置）：L2 成对运行时评测（no-context / full-paper / skill）、
-  L3 DSH 运行时遥测。新增测试后完整测试数：**70 passed**。
+- 尚未实现（按计划后置）：L3 DSH 运行时遥测。新增测试后完整测试数：**70 passed**。
+- **L2 运行时评测已实现**（2026-12-09）：`tools/eval_skill.py --runtime` 支持
+  `no_context / full_text / skill` 三条件、judge 判分、token/latency 统计与成对
+  delta；首次基线（`deepseek-flash` + 同模型 judge，Attention 20 题，单次）：
+  no_context accuracy 0.75 / full_text 0.95 / skill 1.00；
+  skill vs no-context **+25pp**，skill vs full-text **+5pp**；
+  skill/full-text token 比 **0.622**（目标 ≤0.50 未达，部分原因是 03 节超出预算；
+  后续需裁剪章节或调整按需加载策略）。完整测试数增至 **76 passed**。

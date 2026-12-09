@@ -18,6 +18,7 @@ import json
 import re
 import statistics
 import sys
+import time
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parent
@@ -388,13 +389,358 @@ def print_report(report: dict) -> None:
     print(f"status: {report['status']}")
 
 
+# ── Runtime (L2) evaluation ─────────────────────────────────────────────────
+DEFAULT_CONDITIONS = ("no_context", "full_text", "skill")
+EXECUTOR_MAX_TOKENS = 4096
+JUDGE_MAX_TOKENS = 512
+MAX_CONTEXT_CHARS = 100000
+BASE_INSTRUCTIONS = (
+    "You are answering a question about a research paper. Be precise; include "
+    "exact numbers and formulas when relevant; if the provided material is "
+    "insufficient, say so instead of guessing."
+)
+
+
+def load_api_config(path) -> dict:
+    config = load_json(Path(path))
+    for field in ("base_url", "api_key", "model"):
+        value = config.get(field)
+        if not isinstance(value, str) or not value or value.startswith("PUT-"):
+            raise ValueError(f"api config '{field}' is missing or still a placeholder")
+    judge_model = config.get("judge_model")
+    config["judge"] = None
+    if judge_model:
+        config["judge"] = {
+            "base_url": config.get("judge_base_url", config["base_url"]),
+            "api_key": config.get("judge_api_key", config["api_key"]),
+            "model": judge_model,
+        }
+    return config
+
+
+def _post_chat(config: dict, messages: list[dict], max_tokens: int) -> dict:
+    import requests
+
+    base = str(config["base_url"]).rstrip("/")
+    endpoints = [base + "/chat/completions"]
+    if not base.endswith("/v1"):
+        endpoints.append(base + "/v1/chat/completions")
+    payload = {
+        "model": config["model"],
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": 0,
+    }
+    headers = {
+        "Authorization": f"Bearer {config['api_key']}",
+        "Content-Type": "application/json",
+    }
+    last_error = None
+    for endpoint in endpoints:
+        for attempt in range(3):
+            started = time.time()
+            try:
+                response = requests.post(endpoint, headers=headers, json=payload, timeout=180)
+            except Exception as exc:  # noqa: BLE001 - retried below
+                last_error = f"{type(exc).__name__}: {exc}"
+                time.sleep(2**attempt)
+                continue
+            latency = round(time.time() - started, 3)
+            if response.status_code == 404:
+                last_error = f"HTTP 404 at {endpoint}"
+                break
+            if response.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(2**attempt)
+                continue
+            if response.status_code != 200:
+                raise RuntimeError(
+                    f"API error HTTP {response.status_code}: {response.text[:300]}"
+                )
+            data = response.json()
+            choice = (data.get("choices") or [{}])[0]
+            content = (choice.get("message") or {}).get("content") or ""
+            return {
+                "content": content.strip(),
+                "usage": data.get("usage") or {},
+                "latency": latency,
+                "model": data.get("model", config["model"]),
+            }
+    raise RuntimeError(f"API call failed: {last_error}")
+
+
+def load_full_text(metadata_path, explicit_path=None) -> str:
+    if explicit_path:
+        path = Path(explicit_path)
+    else:
+        metadata = load_json(Path(metadata_path))
+        output_text = metadata.get("output_text")
+        path = Path(output_text) if output_text else Path(metadata_path).parent / "full_text.txt"
+    if not path.is_file():
+        raise ValueError(f"full text not found: {path}")
+    return path.read_text(encoding="utf-8")
+
+
+def build_skill_context(skill_dir, evidence: str) -> str:
+    """Simulate on-demand loading: SKILL.md body + the section file for the evidence id."""
+    root = Path(skill_dir)
+    frontmatter, body = vgs.parse_frontmatter((root / "SKILL.md").read_text(encoding="utf-8"))
+    parts = [body.strip()]
+    match = re.match(r"sec(\d+)", evidence or "")
+    if match:
+        prefix = f"{int(match.group(1)):02d}-"
+        for path in sorted((root / "sections").glob("*.md")):
+            if path.name.startswith(prefix):
+                parts.append(path.read_text(encoding="utf-8").strip())
+                break
+    return "\n\n---\n\n".join(part for part in parts if part)
+
+
+def build_condition_messages(
+    condition: str, question: dict, full_text: str, skill_context: str
+) -> list[dict]:
+    question_text = question["question"]
+    if condition == "no_context":
+        system = BASE_INSTRUCTIONS + " Answer from your own knowledge only."
+        user = f"Question: {question_text}\n\nAnswer concisely."
+    elif condition == "full_text":
+        system = BASE_INSTRUCTIONS + " Use only the paper text below."
+        user = (
+            f"Paper text:\n\n{full_text}\n\nQuestion: {question_text}\n\n"
+            "Answer concisely with exact figures/formulas when relevant."
+        )
+    elif condition == "skill":
+        system = BASE_INSTRUCTIONS + " Use only the paper skill below."
+        user = (
+            f"Paper skill:\n\n{skill_context}\n\nQuestion: {question_text}\n\n"
+            "Answer concisely with exact figures/formulas when relevant."
+        )
+    else:
+        raise ValueError(f"unknown condition: {condition}")
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def numeric_recall(expected: str, answer: str):
+    """Fraction of numbers in the expected answer that also appear in the answer."""
+    expected_numbers = {item.replace(",", "") for item in _NUMBER_RE.findall(expected)}
+    if not expected_numbers:
+        return None
+    answer_numbers = answer.replace(",", "")
+    hit = sum(1 for number in expected_numbers if number in answer_numbers)
+    return round(hit / len(expected_numbers), 3)
+
+
+def parse_judge_json(text: str):
+    if not text:
+        return None
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    correct = data.get("correct")
+    if not isinstance(correct, bool):
+        return None
+    try:
+        score = float(data.get("score", 1.0 if correct else 0.0))
+    except (TypeError, ValueError):
+        score = 1.0 if correct else 0.0
+    return {
+        "correct": correct,
+        "score": round(score, 3),
+        "reason": str(data.get("reason", ""))[:300],
+    }
+
+
+def judge_answer(judge_config: dict, question: dict, answer: str):
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are a strict grader for research-paper question answering. "
+                "Return JSON only."
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                f"Question: {question['question']}\n"
+                f"Expected answer: {question['expected']}\n"
+                f"Candidate answer: {answer}\n\n"
+                "Is the candidate answer factually correct and complete enough? "
+                "Minor wording differences are fine; missing required numbers or "
+                "formulas is incorrect.\n"
+                'Return JSON only: {"correct": true|false, "score": 0.0-1.0, '
+                '"reason": "..."}'
+            ),
+        },
+    ]
+    response = _post_chat(judge_config, messages, JUDGE_MAX_TOKENS)
+    return parse_judge_json(response["content"]), response
+
+
+def _condition_metrics(results: list[dict]) -> dict:
+    metrics = {}
+    for condition in DEFAULT_CONDITIONS:
+        subset = [row for row in results if row["condition"] == condition]
+        if not subset:
+            continue
+        graded = [row["correct"] for row in subset if row["correct"] is not None]
+        numeric = [row["numeric_recall"] for row in subset if row["numeric_recall"] is not None]
+        prompt_tokens = sum(row["usage"].get("prompt_tokens", 0) for row in subset)
+        completion_tokens = sum(row["usage"].get("completion_tokens", 0) for row in subset)
+        metrics[condition] = {
+            "questions": len(subset),
+            "accuracy": round(sum(1 for value in graded if value) / len(graded), 3)
+            if graded
+            else None,
+            "graded": len(graded),
+            "numeric_recall": round(statistics.mean(numeric), 3) if numeric else None,
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": prompt_tokens + completion_tokens,
+            "avg_latency_s": round(statistics.mean([row["latency_s"] for row in subset]), 2),
+        }
+    return metrics
+
+
+def runtime_eval(
+    skill_dir,
+    evals_dir: Path,
+    paper_id: str,
+    metadata_path,
+    api_config_path,
+    conditions: list[str],
+    limit: int | None,
+    use_judge: bool,
+    full_text_path=None,
+    max_context_chars: int = MAX_CONTEXT_CHARS,
+) -> dict:
+    config = load_api_config(api_config_path)
+    paper, questions, _, _ = load_paper(evals_dir, paper_id)
+    if limit:
+        questions = questions[:limit]
+    full_text = ""
+    if "full_text" in conditions:
+        full_text = load_full_text(metadata_path, full_text_path)[:max_context_chars]
+
+    skill_contexts: dict[str, str] = {}
+    results: list[dict] = []
+    judge_errors = 0
+    for question in questions:
+        evidence = question.get("evidence", "")
+        if "skill" in conditions and evidence not in skill_contexts:
+            skill_contexts[evidence] = build_skill_context(skill_dir, evidence)
+        for condition in conditions:
+            messages = build_condition_messages(
+                condition,
+                question,
+                full_text,
+                skill_contexts.get(evidence, ""),
+            )
+            response = _post_chat(config, messages, EXECUTOR_MAX_TOKENS)
+            answer = response["content"]
+            numeric = numeric_recall(question["expected"], answer)
+            judge = None
+            judge_error = None
+            judge_usage = {}
+            if use_judge and config.get("judge"):
+                try:
+                    judge, judge_response = judge_answer(config["judge"], question, answer)
+                    judge_usage = judge_response.get("usage") or {}
+                except Exception as exc:  # noqa: BLE001 - record and fall back
+                    judge_error = f"{type(exc).__name__}: {exc}"
+                    judge_errors += 1
+            if judge is not None:
+                correct = judge["correct"]
+            elif numeric is not None:
+                correct = numeric >= 0.8
+            else:
+                correct = None
+            results.append(
+                {
+                    "question_id": question["id"],
+                    "condition": condition,
+                    "answer": answer,
+                    "correct": correct,
+                    "numeric_recall": numeric,
+                    "judge": judge,
+                    "judge_error": judge_error,
+                    "judge_usage": judge_usage,
+                    "usage": response["usage"],
+                    "latency_s": response["latency"],
+                }
+            )
+            print(
+                f"[{condition:10}] {question['id']}: correct={correct} "
+                f"numeric={numeric} tokens={response['usage'].get('total_tokens', '?')} "
+                f"{response['latency']}s",
+                file=sys.stderr,
+            )
+
+    metrics = _condition_metrics(results)
+    deltas = {}
+    if "skill" in metrics and "no_context" in metrics:
+        deltas["skill_minus_no_context_accuracy"] = round(
+            (metrics["skill"]["accuracy"] or 0) - (metrics["no_context"]["accuracy"] or 0), 3
+        )
+    if "skill" in metrics and "full_text" in metrics:
+        deltas["skill_minus_full_text_accuracy"] = round(
+            (metrics["skill"]["accuracy"] or 0) - (metrics["full_text"]["accuracy"] or 0), 3
+        )
+        if metrics["full_text"]["total_tokens"]:
+            deltas["skill_vs_full_text_token_ratio"] = round(
+                metrics["skill"]["total_tokens"] / metrics["full_text"]["total_tokens"], 3
+            )
+    return {
+        "paper": paper_id,
+        "paper_title": paper["title"],
+        "skill_dir": str(skill_dir),
+        "model": config["model"],
+        "judge_model": (config.get("judge") or {}).get("model"),
+        "conditions": conditions,
+        "num_questions": len(questions),
+        "metrics": metrics,
+        "deltas": deltas,
+        "judge_errors": judge_errors,
+        "results": results,
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
+    }
+
+
+def print_runtime_report(report: dict) -> None:
+    print(f"paper: {report['paper']} ({report['paper_title']})")
+    print(f"skill: {report['skill_dir']}")
+    print(
+        f"model: {report['model']} | judge: {report['judge_model']} | "
+        f"questions: {report['num_questions']}"
+    )
+    for condition, metrics in report["metrics"].items():
+        print(
+            f"{condition:11} accuracy={metrics['accuracy']} "
+            f"numeric={metrics['numeric_recall']} "
+            f"tokens={metrics['total_tokens']} "
+            f"latency={metrics['avg_latency_s']}s"
+        )
+    if report["deltas"]:
+        print("deltas:", json.dumps(report["deltas"], ensure_ascii=False))
+    if report["judge_errors"]:
+        print(f"judge errors: {report['judge_errors']}")
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
-    parser = argparse.ArgumentParser(description="Static evaluation for generated paper skills.")
+    parser = argparse.ArgumentParser(
+        description="Static and runtime evaluation for generated paper skills."
+    )
     parser.add_argument(
         "--validate-datasets",
         nargs="?",
@@ -403,9 +749,15 @@ def main() -> int:
         help="Validate evals/ dataset schemas and exit",
     )
     parser.add_argument("--static", action="store_true", help="Run static evaluation")
+    parser.add_argument("--runtime", action="store_true", help="Run runtime (L2) evaluation")
+    parser.add_argument("--api-config", help="JSON config for the OpenAI-compatible API")
     parser.add_argument("--skill-dir", help="Generated skill directory")
     parser.add_argument("--paper", default=DEFAULT_PAPER, help="Paper id from evals/papers.json")
     parser.add_argument("--metadata", help="metadata.json from paper-to-skill extraction")
+    parser.add_argument("--full-text", help="Override full text path for runtime evaluation")
+    parser.add_argument("--conditions", default=",".join(DEFAULT_CONDITIONS))
+    parser.add_argument("--limit", type=int, help="Only evaluate the first N questions")
+    parser.add_argument("--no-judge", action="store_true", help="Disable the LLM judge")
     parser.add_argument("--evals-dir", default=str(DEFAULT_EVALS_DIR))
     parser.add_argument("--trigger-threshold", type=float, default=0.15)
     parser.add_argument("--json", action="store_true", help="Print report as JSON")
@@ -420,11 +772,44 @@ def main() -> int:
             print(f"  WARN  {warning}")
         for error in errors:
             print(f"  ERROR {error}")
-        print(f"{'FAIL' if errors else 'OK'}: eval datasets ({len(errors)} error(s), {len(warnings)} warning(s))")
+        print(
+            f"{'FAIL' if errors else 'OK'}: eval datasets "
+            f"({len(errors)} error(s), {len(warnings)} warning(s))"
+        )
         return 1 if errors else 0
 
+    if args.runtime:
+        if not args.skill_dir or not args.api_config:
+            parser.error("--runtime requires --skill-dir and --api-config")
+        if not args.metadata and not args.full_text:
+            parser.error("--runtime requires --metadata (or --full-text)")
+        conditions = [item.strip() for item in args.conditions.split(",") if item.strip()]
+        invalid = sorted(set(conditions) - set(DEFAULT_CONDITIONS))
+        if invalid:
+            parser.error(f"unknown condition(s): {', '.join(invalid)}")
+        report = runtime_eval(
+            Path(args.skill_dir),
+            evals_dir,
+            args.paper,
+            Path(args.metadata) if args.metadata else None,
+            args.api_config,
+            conditions,
+            args.limit,
+            not args.no_judge,
+            full_text_path=args.full_text,
+        )
+        if args.out:
+            Path(args.out).write_text(
+                json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+        if args.json:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+        else:
+            print_runtime_report(report)
+        return 0
+
     if not args.static:
-        parser.error("choose --validate-datasets or --static")
+        parser.error("choose --validate-datasets, --static, or --runtime")
     if not args.skill_dir:
         parser.error("--static requires --skill-dir")
 

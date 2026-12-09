@@ -239,6 +239,12 @@ python tools/eval_skill.py --validate-datasets evals
 python tools/eval_skill.py --static --paper attention-is-all-you-need \
   --skill-dir ~/.dsh/skills/vaswani-attention \
   --metadata /tmp/paper_skill_work/metadata.json
+
+# Runtime paired evaluation (needs an OpenAI-compatible API; see evals/README.md)
+python tools/eval_skill.py --runtime --paper attention-is-all-you-need \
+  --skill-dir ~/.dsh/skills/vaswani-attention \
+  --metadata /tmp/paper_skill_work/metadata.json \
+  --api-config /path/to/eval-api.json --out eval-runtime-report.json
 ```
 
 Initial thresholds: validator errors 0, section coverage ≥90%, required terms
