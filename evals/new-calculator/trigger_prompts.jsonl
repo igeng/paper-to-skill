@@ -1,0 +1,16 @@
+{"prompt":"What does the Simkute et al. study find about students' and educators' GenAI practices and norms in higher education?","should_trigger":true}
+{"prompt":"用 simkute-genai-ed 技能总结这篇论文关于大学生使用生成式 AI 的规范与自我治理发现","should_trigger":true}
+{"prompt":"How did the paper use Strong Structuration Theory to analyze external and internal structures?","should_trigger":true}
+{"prompt":"高校应该如何制定生成式 AI 使用指南，以减少学生的抄袭焦虑？","should_trigger":true}
+{"prompt":"What were the interview methodology and sample of the two-university study with students and educators?","should_trigger":true}
+{"prompt":"生成式 AI 对大学生批判性思维和技能发展有什么影响？","should_trigger":true}
+{"prompt":"What do students and educators expect for the future role of GenAI in higher education, including assessment changes?","should_trigger":true}
+{"prompt":"How do students' unspoken rules and reliance strategies shape their use of ChatGPT for coursework?","should_trigger":true}
+{"prompt":"帮我写一个 Python 快速排序脚本","should_trigger":false}
+{"prompt":"今天北京天气怎么样？","should_trigger":false}
+{"prompt":"How do I configure a PostgreSQL database?","should_trigger":false}
+{"prompt":"What is the capital of France?","should_trigger":false}
+{"prompt":"帮我设计一个电商数据库表结构","should_trigger":false}
+{"prompt":"How do I deploy this web application to production?","should_trigger":false}
+{"prompt":"Review this TypeScript code for type errors","should_trigger":false}
+{"prompt":"How should I allocate my investment portfolio between stocks and bonds?","should_trigger":false}

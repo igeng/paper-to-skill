@@ -221,8 +221,9 @@ paper-to-skill 适用于：
 并给出一个词法触发代理指标。运行时效果评测（no-context / full-paper / skill
 成对实验）见 [evals/README.md](evals/README.md)，按需运行。
 
-当前评测集覆盖 **Attention Is All You Need**、**TinyLlama**、**LoRA** 三篇论文
-（每篇 20 道 golden questions）；基线结果记录在 [evals/README.md](evals/README.md)。
+当前评测集覆盖 **Attention Is All You Need**、**TinyLlama**、**LoRA**、**The New
+Calculator?** 四篇论文（每篇 20 道 golden questions）；基线结果记录在
+[evals/README.md](evals/README.md)。
 
 ```bash
 # 校验评测数据集

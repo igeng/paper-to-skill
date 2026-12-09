@@ -29,6 +29,16 @@
       "paper_type": "technical",
       "skill_name": "hu-lora",
       "dataset_dir": "lora"
+    },
+    {
+      "id": "new-calculator",
+      "title": "The New Calculator? Practices, Norms, and Implications of Generative AI in Higher Education",
+      "authors": "Simkute et al.",
+      "year": 2025,
+      "arxiv": "2501.08864",
+      "paper_type": "text",
+      "skill_name": "simkute-genai-ed",
+      "dataset_dir": "new-calculator"
     }
   ]
 }

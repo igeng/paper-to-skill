@@ -162,16 +162,18 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
   artifact 100%、required terms 12/12、trigger proxy F1 0.88、per-query load
   ≈3,754 tokens；唯一 warning 为历史 03 节超预算；
 - 尚未实现（按计划后置）：L3 DSH 运行时遥测。新增测试后完整测试数：**70 passed**。
-- **L2 运行时评测已实现并完成三篇论文 × 5 次重复基线**（2026-12-10，
+- **L2 运行时评测已实现并完成四篇论文 × 5 次重复基线**（2026-12-10，
   `deepseek-flash` executor + 同模型 judge，20 题/篇；数值为 mean [95% CI]，n=5）：
   - Attention：no-context 0.65 / full-text 0.96 / skill 1.00；
     skill vs no-context **+35pp [28, 42]**，vs full-text +4pp [−1, 9]；token 比 0.59。
   - TinyLlama：0.22 / 0.88 / 0.98；**+76pp [67, 85]** / **+10pp [6, 14]**；token 比 0.66。
   - LoRA：0.18 / 0.88 / 0.91；**+73pp [62, 83]** / +3pp [−7, 13]；token 比 0.27。
-  - 修正结论：技能相对无上下文显著更准；相对全文“不劣于、且 token 显著更少”，
-    仅 TinyLlama 的 +10pp 显著，不能宣称普遍优于全文。短论文 token 比 0.59–0.66
-    未达 ≤0.50，长论文（LoRA 26 页）达标。
-  - 独立 judge（`deepseek-v4-pro`，run 1）复现方向：Attention +5pp、TinyLlama +5pp、
-    LoRA +15.8pp（相对全文）。
+  - The New Calculator?（定性/教育，28 页）：0.00 / 0.68 / 0.85；
+    **+85pp [81, 89]** / **+17pp [6, 28]**；token 比 0.29。
+  - 结论：技能相对无上下文显著更准；相对全文“不劣于、通常更省”，在长/定性论文上
+    有显著增益（TinyLlama、The New Calculator?），短技术论文无显著差异。短论文
+    token 比 0.59–0.66 未达 ≤0.50，长论文 0.27–0.29 达标。
+  - 独立 judge（`deepseek-v4-pro`，run 1，三篇技术论文）复现方向；定性论文的
+    独立 judge 复核未完成（已取消以控制时间）。
   - judge 预算修复（2048 + 4096 重试）；残存失败记录在报告 JSON。
   - 完整测试数：**77 passed**。
