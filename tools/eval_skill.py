@@ -392,7 +392,7 @@ def print_report(report: dict) -> None:
 # ── Runtime (L2) evaluation ─────────────────────────────────────────────────
 DEFAULT_CONDITIONS = ("no_context", "full_text", "skill")
 EXECUTOR_MAX_TOKENS = 4096
-JUDGE_MAX_TOKENS = 512
+JUDGE_MAX_TOKENS = 2048
 MAX_CONTEXT_CHARS = 100000
 BASE_INSTRUCTIONS = (
     "You are answering a question about a research paper. Be precise; include "
@@ -580,7 +580,12 @@ def judge_answer(judge_config: dict, question: dict, answer: str):
         },
     ]
     response = _post_chat(judge_config, messages, JUDGE_MAX_TOKENS)
-    return parse_judge_json(response["content"]), response
+    parsed = parse_judge_json(response["content"])
+    if parsed is None:
+        # Reasoning models can spend the whole budget before emitting content.
+        response = _post_chat(judge_config, messages, JUDGE_MAX_TOKENS * 2)
+        parsed = parse_judge_json(response["content"])
+    return parsed, response
 
 
 def _condition_metrics(results: list[dict]) -> dict:

@@ -143,38 +143,56 @@ The `skill` condition loads only the on-demand view of the artifact: the
 (e.g. `sec03` → `sections/03-*.md`). The `full_text` condition uses the extracted
 `full_text.txt` from `metadata.output_text`.
 
-## Baseline results (2026-12-09)
+## Baseline results (2026-12-10, 3 runs per paper)
 
-Three papers, 20 golden questions each, one run per paper, `deepseek-flash` as
-both executor and judge. Skill artifacts are generated outside this repository
-and are not committed.
+Three papers, 20 golden questions each, **3 independent runs per paper**,
+`deepseek-flash` as both executor and judge. Skill artifacts are generated
+outside this repository and are not committed. Values are mean [95% CI]
+(t=4.303, n=3); accuracy CIs are capped at 1.0 for display.
 
-| Paper | no-context acc | full-text acc | skill acc | skill − no-context | skill − full-text | skill/full-text tokens |
+| Paper | no-context | full-text | skill | skill − no-context | skill − full-text | skill/full-text tokens |
 |---|---:|---:|---:|---:|---:|---:|
-| Attention Is All You Need | 0.70 | 0.90 | **1.00** | **+30pp** | +10pp | 0.589 |
-| TinyLlama | 0.15 | 0.90 | **1.00** | **+85pp** | +10pp | 0.664 |
-| LoRA | 0.25 | 0.85 | **0.947** | **+69.7pp** | +9.7pp | 0.272 |
+| Attention | 0.63 [0.47, 0.79] | 0.97 [0.82, 1.00] | **1.00 [1.00, 1.00]** | **+37pp [21, 53]** | +3pp [−11, 18] | 0.59 [0.58, 0.60] |
+| TinyLlama | 0.20 [0.08, 0.32] | 0.87 [0.79, 0.94] | **0.97 [0.82, 1.00]** | **+77pp [51, 103]** | +10pp [−2, 22] | 0.66 [0.66, 0.67] |
+| LoRA | 0.22 [0.16, 0.29] | 0.86 [0.79, 0.93] | **0.91 [0.76, 1.00]** | **+69pp [54, 84]** | +5pp [−17, 27] | 0.27 [0.27, 0.28] |
 
 Static checks before the runtime runs: all three skills had 0 validator errors,
 100% section coverage, 100% golden-question mention coverage, 100% required-term
 coverage, and trigger-proxy F1 of 0.88 (Attention, after trimming its 03 section),
 0.80 (TinyLlama), and 1.00 (LoRA).
 
+**Independent judge check** (run 1 only, `deepseek-v4-pro` instead of flash):
+
+| Paper | skill − no-context | skill − full-text |
+|---|---:|---:|
+| Attention | +31.6pp | +5.0pp |
+| TinyLlama | +75.0pp | +5.0pp |
+| LoRA | +63.1pp | +15.8pp |
+
+The independent judge reproduces the direction and rough magnitude of the flash
+judge, so the main conclusions are not an artifact of same-model grading.
+
 Observations:
 
-- The skill wins on all three papers; the less-memorized papers show the largest
-  no-context → skill gains (TinyLlama +85pp, LoRA +70pp), confirming the Attention
-  ceiling effect.
-- Skill accuracy is consistently ~10pp above the full-text condition in this single
-  run. Treat this as a hypothesis (structured/compact context may help), not a
-  settled result: one run, same-model judge, no confidence intervals.
-- Token ratio depends on paper length: 0.27 for the 26-page LoRA paper, but
+- **Skill beats no-context on every paper, with CIs excluding 0.** The gain is
+  largest on less-memorized papers (TinyLlama +77pp, LoRA +69pp), confirming the
+  Attention ceiling effect.
+- **Skill and full-text are statistically indistinguishable in accuracy** (all
+  skill − full-text CIs include 0). The earlier single-run “+10pp over full text”
+  was noise; the robust claim is “as accurate as full text, much cheaper,” not
+  “more accurate than full text.”
+- **Token ratio depends on paper length**: 0.27 for the 26-page LoRA paper, but
   0.59–0.66 for the shorter papers, where `SKILL.md` + one section is a larger
-  fraction of the raw text. The ≤0.50 target is met for long papers and missed for
-  short ones; trim oversized sections or adjust the target/loading policy.
-- Caveats unchanged: single run, same-model judge, lexical trigger proxy only, no
-  human review. Add multiple runs and an independent judge before treating these
-  as stable benchmarks.
+  fraction of the raw text. The ≤0.50 target is met for long papers only; either
+  trim oversized sections further or redefine the efficiency target as
+  per-query context load (currently ~3.7–4.7K tokens, ~42–44% of raw text).
+- **Judge reliability**: reasoning-model judges sometimes consumed the output
+  budget before emitting JSON, causing fallback to numeric grading. The tool now
+  uses a 2,048-token budget with a 4,096-token retry. Older saved reports were
+  re-judged for the independent check; residual judge failures are recorded in
+  report JSON (`judge_failures`/`judge` nulls).
+- Remaining caveats: 3 runs/paper (not 5+), three technical papers, no human
+  review, lexical trigger proxy only.
 
 ## Limitations / honesty notes
 
@@ -183,8 +201,8 @@ Observations:
 - Token counts are `words / 0.75` estimates, not a tokenizer count.
 - The trigger check is lexical and only a regression proxy; real triggering is
   decided by the host agent (DSH, Claude Code, ...).
-- One paper is not a benchmark; add at least 3 papers across types/languages
-  before drawing broad conclusions.
+- Three technical papers are not a benchmark: add other domains/languages, 5+ runs,
+  and human review before treating these numbers as generalizable.
 
 ## Related approaches
 

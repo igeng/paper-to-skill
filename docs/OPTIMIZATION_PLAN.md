@@ -162,13 +162,17 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
   artifact 100%、required terms 12/12、trigger proxy F1 0.88、per-query load
   ≈3,754 tokens；唯一 warning 为历史 03 节超预算；
 - 尚未实现（按计划后置）：L3 DSH 运行时遥测。新增测试后完整测试数：**70 passed**。
-- **L2 运行时评测已实现**（2026-12-09）：`tools/eval_skill.py --runtime` 支持
-  `no_context / full_text / skill` 三条件、judge 判分、token/latency 统计与成对
-  delta；已完成三篇论文基线（`deepseek-flash` + 同模型 judge，各 20 题，单次）：
-  - Attention（03 节裁剪后）：no-context 0.70 / full-text 0.90 / skill 1.00；
-    skill vs no-context **+30pp**，vs full-text **+10pp**；token 比 0.589。
-  - TinyLlama：0.15 / 0.90 / 1.00；**+85pp** / **+10pp**；token 比 0.664。
-  - LoRA：0.25 / 0.85 / 0.947；**+69.7pp** / **+9.7pp**；token 比 0.272。
-  - 结论：技能在三篇上均优于无上下文与全文条件；低记忆度论文增益更大，验证了
-    Attention 的 ceiling effect；短论文的 token 比未达 ≤0.50（长论文达标）。
-  - 尚未完成：多轮重复 + 独立 judge + 置信区间（下一步）。完整测试数增至 **77**。
+- **L2 运行时评测已实现并完成三篇论文 × 3 次重复基线**（2026-12-10，
+  `deepseek-flash` executor + 同模型 judge，20 题/篇；数值为 mean [95% CI]）：
+  - Attention：no-context 0.63 / full-text 0.97 / skill 1.00；
+    skill vs no-context **+37pp [21, 53]**，vs full-text +3pp [−11, 18]；token 比 0.59。
+  - TinyLlama：0.20 / 0.87 / 0.97；**+77pp [51, 103]** / +10pp [−2, 22]；token 比 0.66。
+  - LoRA：0.22 / 0.86 / 0.91；**+69pp [54, 84]** / +5pp [−17, 27]；token 比 0.27。
+  - 修正结论：技能相对无上下文显著更准；相对全文“准确率无显著差异、token 显著更少”
+    （此前单次运行观察到的 +10pp 属噪声）。短论文 token 比 0.59–0.66 未达 ≤0.50，
+    长论文（LoRA 26 页）达标。
+  - 独立 judge（`deepseek-v4-pro`，run 1）复现方向：Attention +5pp、TinyLlama +5pp、
+    LoRA +15.8pp（相对全文），说明结论不依赖同模型判卷。
+  - 修复 reasoning judge 输出预算不足导致 JSON 解析失败的问题：judge 预算 2048
+    + 4096 重试；残存失败记录在报告 JSON。
+  - 完整测试数：**77 passed**（以最终运行结果为准）。
