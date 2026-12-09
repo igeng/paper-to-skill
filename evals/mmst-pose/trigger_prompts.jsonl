@@ -1,0 +1,16 @@
+{"prompt":"MMSF 模型的多尺度分支和交叉标记处理模块是怎么设计的？","should_trigger":true}
+{"prompt":"论文里 CCA 和 MHCA 有什么区别？","should_trigger":true}
+{"prompt":"MMSF 在 COCO test-dev 上的 AP 是多少？","should_trigger":true}
+{"prompt":"用 li-mmst-pose 技能总结一下这篇人体姿态估计论文的核心贡献","should_trigger":true}
+{"prompt":"Transformer 做人体姿态估计时多尺度特征怎么融合？","should_trigger":true}
+{"prompt":"MMSF 和 TokenPose 的参数量、计算量差多少？","should_trigger":true}
+{"prompt":"这篇武汉大学学报的论文在 MPII 上的平均精度是多少？","should_trigger":true}
+{"prompt":"MMSF 的 3branch 和 2branch 收敛速度差别大吗？","should_trigger":true}
+{"prompt":"帮我写一个 Python 快速排序脚本","should_trigger":false}
+{"prompt":"今天北京天气怎么样？","should_trigger":false}
+{"prompt":"如何用 MySQL 设计电商订单表结构？","should_trigger":false}
+{"prompt":"这段 JavaScript 代码为什么会报 TypeError？","should_trigger":false}
+{"prompt":"推荐几部适合周末看的科幻电影","should_trigger":false}
+{"prompt":"从上海到广州的高铁要坐多久？","should_trigger":false}
+{"prompt":"分析一下特斯拉股票最近的走势","should_trigger":false}
+{"prompt":"帮我把这份 PDF 转成 Word 文档","should_trigger":false}

@@ -1,0 +1,23 @@
+{
+  "required_sections": [
+    "引言",
+    "相关工作",
+    "MMSF方法",
+    "实验",
+    "结论与展望"
+  ],
+  "required_terms": [
+    "MMSF",
+    "CCA",
+    "MHCA",
+    "MHSA",
+    "关键点标记",
+    "视觉标记",
+    "交叉注意力",
+    "OKS",
+    "COCO",
+    "MPII",
+    "消融实验",
+    "参数量"
+  ]
+}

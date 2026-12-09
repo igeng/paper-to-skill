@@ -17,7 +17,11 @@ from paper_to_skill.dependencies import normalize_install_mode
 
 
 def estimate_tokens(text: str) -> int:
-    return int(len(text.split()) / WORDS_PER_TOKEN)
+    """Approximate token count; CJK characters are ~1 token each."""
+    cjk_chars = len(re.findall(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]", text))
+    non_cjk = re.sub(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]", " ", text)
+    words = len(non_cjk.split())
+    return int(words / WORDS_PER_TOKEN + cjk_chars)
 
 
 # ── Multi-language academic section headings ────────────────────────────────

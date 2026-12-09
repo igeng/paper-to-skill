@@ -232,8 +232,9 @@ no-context / full-paper / skill runs) is documented in
 [evals/README.md](evals/README.md) and runs on demand.
 
 The included datasets currently cover **Attention Is All You Need**, **TinyLlama**,
-**LoRA**, and **The New Calculator?** (20 golden questions each); baseline results are
-recorded in [evals/README.md](evals/README.md).
+**LoRA**, **The New Calculator?**, and a **Chinese Transformer pose-estimation paper**
+(20 golden questions each); baseline results are recorded in
+[evals/README.md](evals/README.md).
 
 ```bash
 # Validate evaluation datasets

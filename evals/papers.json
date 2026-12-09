@@ -39,6 +39,16 @@
       "paper_type": "text",
       "skill_name": "simkute-genai-ed",
       "dataset_dir": "new-calculator"
+    },
+    {
+      "id": "mmst-pose",
+      "title": "基于多尺度与多级语义融合 Transformer 的人体姿态估计",
+      "authors": "李俊、袁通达、陈黎",
+      "year": 2025,
+      "arxiv": "",
+      "paper_type": "technical",
+      "skill_name": "li-mmst-pose",
+      "dataset_dir": "mmst-pose"
     }
   ]
 }

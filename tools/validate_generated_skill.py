@@ -46,8 +46,11 @@ _SKIP_HEADING_WORDS = (
 
 
 def estimate_tokens(text: str) -> int:
-    """Approximate tokens from whitespace-delimited words (same heuristic as the CLI)."""
-    return int(len(text.split()) / WORDS_PER_TOKEN)
+    """Approximate token count; CJK characters are ~1 token each."""
+    cjk_chars = len(re.findall(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]", text))
+    non_cjk = re.sub(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]", " ", text)
+    words = len(non_cjk.split())
+    return int(words / WORDS_PER_TOKEN + cjk_chars)
 
 
 def _compact_text(text: str) -> str:

@@ -18,6 +18,10 @@ class TestEstimateTokens:
         # 750 words / 0.75 = 1000 tokens
         assert estimate_tokens("word " * 750) == 1000
 
+    def test_cjk_counts_per_character(self):
+        assert estimate_tokens("中文" * 100) == 200
+        assert estimate_tokens("中文 words " * 50) > 100
+
 
 class TestDetectPaperStructure:
     def test_full_paper(self):

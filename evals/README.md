@@ -146,9 +146,9 @@ The `skill` condition loads only the on-demand view of the artifact: the
 
 ## Baseline results (2026-12-10, 5 runs per paper)
 
-Four papers, 20 golden questions each, **5 independent runs per paper**,
-`deepseek-flash` as both executor and judge. Skill artifacts are generated
-outside this repository and are not committed. Values are mean [95% CI]
+Five papers (four English + one Chinese), 20 golden questions each, **5 independent
+runs per paper**, `deepseek-flash` as both executor and judge. Skill artifacts are
+generated outside this repository and are not committed. Values are mean [95% CI]
 (t=2.776, n=5); accuracy CIs are capped at 1.0 for display.
 
 | Paper | no-context | full-text | skill | skill − no-context | skill − full-text | skill/full-text tokens |
@@ -157,14 +157,18 @@ outside this repository and are not committed. Values are mean [95% CI]
 | TinyLlama | 0.22 [0.16, 0.28] | 0.88 [0.85, 0.91] | **0.98 [0.92, 1.00]** | **+76pp [67, 85]** | **+10pp [6, 14]** | 0.66 |
 | LoRA | 0.18 [0.09, 0.28] | 0.88 [0.82, 0.93] | **0.91 [0.85, 0.96]** | **+73pp [62, 83]** | +3pp [−7, 13] | 0.27 |
 | The New Calculator? (qualitative) | 0.00 [0.00, 0.00] | 0.68 [0.57, 0.79] | **0.85 [0.81, 0.89]** | **+85pp [81, 89]** | **+17pp [6, 28]** | 0.29 |
+| 人体姿态估计（中文） | 0.00 [0.00, 0.00] | 0.63 [0.57, 0.69] | **0.90 [0.86, 0.94]** | **+90pp [86, 94]** | **+27pp [20, 34]** | 0.26 |
 
-Static checks before the runtime runs: all four skills had 0 validator errors,
-100% section coverage, 100% golden-question mention coverage, 100% required-term
-coverage, and trigger-proxy F1 of 0.88 (Attention, after trimming its 03 section),
-0.80 (TinyLlama), 1.00 (LoRA), 0.82 (The New Calculator?).
+Static checks: four English skills had 0 validator errors, 100% section coverage,
+100% golden-question mention coverage, 100% required-term coverage, trigger-proxy
+F1 of 0.88 (Attention, after trimming its 03 section), 0.80 (TinyLlama), 1.00
+(LoRA), 0.82 (The New Calculator?). The Chinese skill had 0 validator errors, 100%
+golden-question mention coverage, required-term coverage 11/12 (92%), trigger-proxy
+F1 1.00; section coverage was not computed because the converter's layout extraction
+detected 0 headings on this two-column Chinese PDF (see limitations).
 
 **Independent judge check** (run 1 only, `deepseek-v4-pro` instead of flash, three
-technical papers):
+technical English papers):
 
 | Paper | skill − no-context | skill − full-text |
 |---|---:|---:|
@@ -177,29 +181,31 @@ judge, so the main conclusions are not an artifact of same-model grading.
 
 Observations:
 
-- **Skill beats no-context on every paper, with CIs excluding 0.** The gain is
-  largest on less-memorized papers (TinyLlama +76pp, LoRA +73pp) and on the
-  qualitative paper (The New Calculator? +85pp, where no-context is near zero).
-- **Skill vs full-text is mixed but never worse**: TinyLlama (+10pp) and The New
-  Calculator? (+17pp) show significant gains; Attention (+4pp) and LoRA (+3pp) are
-  not significant. The conservative claim is “**no worse than full text, much
-  cheaper**”, with likely extra benefit on long/text-heavy papers.
-- **The qualitative paper is the strongest cross-domain case**: full text (28 pages,
-  ~26K extracted tokens) answers only 68% of questions, while the on-demand skill
-  reaches 85% at 29% of the tokens.
-- **Token ratio depends on paper length**: 0.27–0.29 for the long papers (LoRA and
-  The New Calculator?), but 0.59–0.66 for the shorter papers, where `SKILL.md` +
-  one section is a larger fraction of the raw text. The ≤0.50 target is met for
-  long papers only; either trim oversized sections further or redefine the
-  efficiency target as per-query context load (currently ~3.7–4.4K tokens,
-  ~42–44% of raw text).
+- **Skill beats no-context on every paper, with CIs excluding 0.** Gains are
+  largest on less-memorized papers and the Chinese paper (+85 to +90pp, where
+  no-context is near zero).
+- **Skill vs full-text is mixed but never worse**: significant gains on TinyLlama
+  (+10pp), The New Calculator? (+17pp), and the Chinese paper (+27pp); not
+  significant on Attention (+4pp) and LoRA (+3pp). The conservative claim is
+  “**no worse than full text, much cheaper**”, with extra benefit on long,
+  text-heavy, or non-English papers.
+- **The Chinese paper is the strongest cross-language case**: full text (12 pages)
+  reaches 63%, while the on-demand skill reaches 90% at 26% of the tokens.
+- **CJK extraction/tokenization caveats**: the converter's `pdftotext -layout`
+  interleaves the two columns of this Chinese PDF and detects 0 section headings;
+  the evaluation used reading-order extraction for skill generation and the
+  `full_text` condition. `estimate_tokens` was also fixed to count CJK characters
+  (~1 token/char) instead of whitespace words, which previously under-counted
+  Chinese skills by ~4×.
+- **Token ratio depends on paper length/type**: 0.26–0.29 for the long papers and
+  the Chinese paper, but 0.59–0.66 for the shorter English technical papers. The
+  ≤0.50 target is met for long/CJK papers only; either trim oversized sections
+  further or redefine the efficiency target as per-query context load.
 - **Judge reliability**: reasoning-model judges sometimes consumed the output
   budget before emitting JSON, causing fallback to numeric grading. The tool now
-  uses a 2,048-token budget with a 4,096-token retry. Older saved reports were
-  re-judged for the independent check; residual judge failures are recorded in
-  report JSON (`judge_failures`/`judge` nulls).
-- Remaining caveats: 5 runs/paper, four papers (three technical + one qualitative,
-  all English), no human review, lexical trigger proxy only.
+  uses a 2,048-token budget with a 4,096-token retry.
+- Remaining caveats: 5 runs/paper, five papers, no human review, lexical trigger
+  proxy only, Chinese coverage limited to one paper.
 
 ## Limitations / honesty notes
 
