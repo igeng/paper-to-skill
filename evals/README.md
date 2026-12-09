@@ -92,13 +92,14 @@ python tools/eval_skill.py --runtime --paper attention-is-all-you-need \
 
 ### API config (for `--runtime`)
 
-The runtime layer needs one OpenAI-compatible chat endpoint (no key is stored in
-this repository):
+The runtime layer needs one OpenAI-compatible chat endpoint. **Never commit a real
+key**: pass the config path from outside the repository (the repo's `.gitignore`
+blocks `eval-api*.json`, `.env`, and eval report files).
 
 ```json
 {
   "base_url": "https://api.deepseek.com",
-  "api_key": "sk-...",
+  "api_key": "<YOUR_API_KEY>",
   "model": "deepseek-flash",
   "judge_model": "deepseek-flash"
 }
@@ -143,18 +144,18 @@ The `skill` condition loads only the on-demand view of the artifact: the
 (e.g. `sec03` → `sections/03-*.md`). The `full_text` condition uses the extracted
 `full_text.txt` from `metadata.output_text`.
 
-## Baseline results (2026-12-10, 3 runs per paper)
+## Baseline results (2026-12-10, 5 runs per paper)
 
-Three papers, 20 golden questions each, **3 independent runs per paper**,
+Three papers, 20 golden questions each, **5 independent runs per paper**,
 `deepseek-flash` as both executor and judge. Skill artifacts are generated
 outside this repository and are not committed. Values are mean [95% CI]
-(t=4.303, n=3); accuracy CIs are capped at 1.0 for display.
+(t=2.776, n=5); accuracy CIs are capped at 1.0 for display.
 
 | Paper | no-context | full-text | skill | skill − no-context | skill − full-text | skill/full-text tokens |
 |---|---:|---:|---:|---:|---:|---:|
-| Attention | 0.63 [0.47, 0.79] | 0.97 [0.82, 1.00] | **1.00 [1.00, 1.00]** | **+37pp [21, 53]** | +3pp [−11, 18] | 0.59 [0.58, 0.60] |
-| TinyLlama | 0.20 [0.08, 0.32] | 0.87 [0.79, 0.94] | **0.97 [0.82, 1.00]** | **+77pp [51, 103]** | +10pp [−2, 22] | 0.66 [0.66, 0.67] |
-| LoRA | 0.22 [0.16, 0.29] | 0.86 [0.79, 0.93] | **0.91 [0.76, 1.00]** | **+69pp [54, 84]** | +5pp [−17, 27] | 0.27 [0.27, 0.28] |
+| Attention | 0.65 [0.58, 0.72] | 0.96 [0.91, 1.00] | **1.00 [1.00, 1.00]** | **+35pp [28, 42]** | +4pp [−1, 9] | 0.59 [0.59, 0.59] |
+| TinyLlama | 0.22 [0.16, 0.28] | 0.88 [0.85, 0.91] | **0.98 [0.92, 1.00]** | **+76pp [67, 85]** | **+10pp [6, 14]** | 0.66 [0.66, 0.66] |
+| LoRA | 0.18 [0.09, 0.28] | 0.88 [0.82, 0.93] | **0.91 [0.85, 0.96]** | **+73pp [62, 83]** | +3pp [−7, 13] | 0.27 [0.27, 0.28] |
 
 Static checks before the runtime runs: all three skills had 0 validator errors,
 100% section coverage, 100% golden-question mention coverage, 100% required-term
@@ -175,12 +176,12 @@ judge, so the main conclusions are not an artifact of same-model grading.
 Observations:
 
 - **Skill beats no-context on every paper, with CIs excluding 0.** The gain is
-  largest on less-memorized papers (TinyLlama +77pp, LoRA +69pp), confirming the
+  largest on less-memorized papers (TinyLlama +76pp, LoRA +73pp), confirming the
   Attention ceiling effect.
-- **Skill and full-text are statistically indistinguishable in accuracy** (all
-  skill − full-text CIs include 0). The earlier single-run “+10pp over full text”
-  was noise; the robust claim is “as accurate as full text, much cheaper,” not
-  “more accurate than full text.”
+- **Skill vs full-text is mixed**: TinyLlama shows a significant +10pp advantage
+  (CI [6, 14]); Attention (+4pp, CI [−1, 9]) and LoRA (+3pp, CI [−7, 13]) are not
+  significant. The conservative, robust claim is “**no worse than full text, much
+  cheaper**”; do not claim a general accuracy advantage over full text.
 - **Token ratio depends on paper length**: 0.27 for the 26-page LoRA paper, but
   0.59–0.66 for the shorter papers, where `SKILL.md` + one section is a larger
   fraction of the raw text. The ≤0.50 target is met for long papers only; either
@@ -191,8 +192,8 @@ Observations:
   uses a 2,048-token budget with a 4,096-token retry. Older saved reports were
   re-judged for the independent check; residual judge failures are recorded in
   report JSON (`judge_failures`/`judge` nulls).
-- Remaining caveats: 3 runs/paper (not 5+), three technical papers, no human
-  review, lexical trigger proxy only.
+- Remaining caveats: 5 runs/paper, three technical papers, no human review,
+  lexical trigger proxy only.
 
 ## Limitations / honesty notes
 

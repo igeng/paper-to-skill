@@ -12,6 +12,18 @@ uv.lock
 # Temporary extraction workdir
 paper_skill_work/
 
+# Local evaluation credentials/reports — never commit real keys or run artifacts
+eval-api*.json
+eval-api*.local.json
+.env
+.env.*
+*.key
+eval-runtime-*.json
+eval-report*.json
+eval-aggregate*.json
+eval-smoke*.json
+spotcheck*.md
+
 # IDE / agent
 .vscode/
 .idea/
