@@ -38,7 +38,9 @@ paper-to-skill/
 ├── tools/
 │   ├── validate_skill.py        # SKILL.md audit against host agent rules
 │   ├── validate_generated_skill.py  # Generated skill structure/budget check
+│   ├── eval_skill.py            # Offline evaluation harness (static checks)
 │   └── discovery_tax.py         # Token cost comparison tool
+├── evals/                       # Golden questions, checklists, trigger prompts
 └── tests/
 ```
 
@@ -79,6 +81,29 @@ Tests are in `tests/`. The suite is designed to run without optional dependencie
 - `--check` tests mock import availability
 
 Run: `pytest tests/ -v`
+
+## Evaluation Harness
+
+Offline checks for generated skills live in `evals/`. Before changing skill
+prompts, extraction logic, or validator rules, run:
+
+```bash
+python tools/eval_skill.py --validate-datasets evals
+python -m pytest tests/test_eval_skill.py tests/test_validate_generated_skill.py -q
+```
+
+To evaluate a real generated skill (structure, coverage, trigger proxy, token
+load):
+
+```bash
+python tools/eval_skill.py --static --paper attention-is-all-you-need \
+  --skill-dir /path/to/skill --metadata /path/to/metadata.json
+```
+
+`evals/README.md` documents the dataset schema, thresholds, and the planned
+runtime (paired) evaluation protocol. Add a new paper by creating
+`evals/<paper-id>/` with `questions.jsonl`, `checklist.json`, and
+`trigger_prompts.jsonl`, then registering it in `evals/papers.json`.
 
 ## Questions?
 

@@ -214,6 +214,27 @@ paper-to-skill 适用于：
 
 典型转换效果：15 页论文抽取文本约 8K tokens；生成的技能（SKILL.md + 5–7 个章节 + glossary/methods/cheatsheet）通常约 15–20K tokens，按需加载，并非全部一次性加载。
 
+## 评测
+
+生成的技能可以用评测工具做离线检查：校验产物结构与预算、按
+`metadata.section_headings` 计算章节覆盖率、检查 golden 问题所需术语是否出现，
+并给出一个词法触发代理指标。运行时效果评测（no-context / full-paper / skill
+成对实验）见 [evals/README.md](evals/README.md)，按需运行。
+
+```bash
+# 校验评测数据集
+python tools/eval_skill.py --validate-datasets evals
+
+# 静态评测：结构 + 覆盖率 + 触发代理 + token 负载
+python tools/eval_skill.py --static --paper attention-is-all-you-need \
+  --skill-dir ~/.dsh/skills/vaswani-attention \
+  --metadata /tmp/paper_skill_work/metadata.json
+```
+
+初始阈值：validator 0 error、章节覆盖率 ≥90%、必需术语 ≥90%、golden 问题术语
+覆盖率 ≥80%、触发代理 F1 ≥0.80。数据集结构与运行时评测协议见
+[evals/README.md](evals/README.md)。
+
 ## 项目结构
 
 ```
@@ -238,7 +259,9 @@ paper-to-skill/
 │       └── pdf.py              # PDF 提取后端
 ├── tools/
 │   ├── validate_skill.py       # 按宿主 Agent 规则审计 SKILL.md
-│   └── validate_generated_skill.py  # 校验生成技能的结构与 token 预算
+│   ├── validate_generated_skill.py  # 校验生成技能的结构与 token 预算
+│   └── eval_skill.py           # 离线评测工具（数据集 + 静态检查）
+├── evals/                      # 评测数据集与协议
 ├── tests/
 ├── pyproject.toml
 ├── README.md                   # 英文文档

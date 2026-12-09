@@ -1,0 +1,25 @@
+{
+  "required_sections": [
+    "Introduction",
+    "Background",
+    "Model Architecture",
+    "Why Self-Attention",
+    "Training",
+    "Results",
+    "Conclusion"
+  ],
+  "required_terms": [
+    "scaled dot-product attention",
+    "multi-head attention",
+    "positional encoding",
+    "label smoothing",
+    "beam search",
+    "layer normalization",
+    "residual connection",
+    "auto-regressive",
+    "masked",
+    "warmup",
+    "checkpoint averaging",
+    "weight matrix"
+  ]
+}

@@ -142,3 +142,24 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
 - GitHub Actions：Windows 及 Python 3.10–3.13、smoke、lint、validate 作业通过；Python 3.9
   作业因 `ubuntu-latest` 升级到 Ubuntu 26.04（setup-python 无 3.9 构建）失败，已将该
   矩阵项固定到 `ubuntu-24.04`。
+
+---
+
+## 8. 后续新增：评测骨架（2026-12-09）
+
+在“当前项目缺少技能质量评估标准”的讨论后，按“静态 L0/L1 优先、运行时 L2 后置”实现：
+
+- `evals/`：Attention Is All You Need 的 20 道 golden questions、checklist、
+  16 条 trigger prompts、`papers.json`、评测协议与阈值说明；
+- `tools/eval_skill.py`：`--validate-datasets` 数据集校验；`--static` 静态评测
+  （validator、章节覆盖率、golden 问题术语覆盖、checklist、词法触发代理、token 负载），
+  支持 `--json` / `--out` / `--strict`；
+- `tools/validate_generated_skill.py`：新增 `--metadata`，按
+  `metadata.section_headings` 计算章节覆盖率（目标 ≥90%）；
+- CI：新增 `eval-static` 作业（数据集校验 + 评测工具测试）；
+- 文档：README/README_zh 增加 Evaluation 段与项目结构条目；CONTRIBUTING 增加评测命令；
+- 实测（示例 `vaswani-attention` + Attention metadata）：section coverage 7/7、
+  artifact 100%、required terms 12/12、trigger proxy F1 0.88、per-query load
+  ≈3,754 tokens；唯一 warning 为历史 03 节超预算；
+- 尚未实现（按计划后置）：L2 成对运行时评测（no-context / full-paper / skill）、
+  L3 DSH 运行时遥测。新增测试后完整测试数：**70 passed**。

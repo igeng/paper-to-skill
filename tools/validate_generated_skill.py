@@ -11,6 +11,7 @@ Usage: python tools/validate_generated_skill.py <skill-dir>
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -32,11 +33,55 @@ SKILL_BUDGET = 4000
 SECTION_BUDGET = 3000
 TOTAL_BUDGET = 25000
 WORDS_PER_TOKEN = 0.75
+COVERAGE_TARGET = 0.9
+_SKIP_HEADING_WORDS = (
+    "abstract",
+    "reference",
+    "bibliograph",
+    "acknowledg",
+    "appendix",
+    "supplement",
+    "visualization",
+)
 
 
 def estimate_tokens(text: str) -> int:
     """Approximate tokens from whitespace-delimited words (same heuristic as the CLI)."""
     return int(len(text.split()) / WORDS_PER_TOKEN)
+
+
+def _normalize_heading(title: str) -> str:
+    title = re.sub(r"^\s*\d+(?:\.\d+)*[.)]?\s+", "", title)
+    return re.sub(r"\s+", " ", title).strip().casefold()
+
+
+def section_coverage(root: Path, metadata: dict) -> dict:
+    """Check how many detected paper headings are represented in section files."""
+    headings: list[str] = []
+    for entry in metadata.get("section_headings") or []:
+        title = entry.get("title", "") if isinstance(entry, dict) else str(entry)
+        normalized = _normalize_heading(title)
+        if not normalized or any(word in normalized for word in _SKIP_HEADING_WORDS):
+            continue
+        if normalized not in headings:
+            headings.append(normalized)
+
+    sections_dir = root / "sections"
+    section_files = sorted(sections_dir.glob("*.md")) if sections_dir.is_dir() else []
+    section_text = "\n".join(
+        path.read_text(encoding="utf-8").casefold() for path in section_files
+    )
+    unmatched = [heading for heading in headings if heading not in section_text]
+    matched = len(headings) - len(unmatched)
+    ratio = matched / len(headings) if headings else 1.0
+    return {
+        "headings": headings,
+        "matched": matched,
+        "total": len(headings),
+        "ratio": round(ratio, 3),
+        "unmatched": unmatched,
+    }
+
 
 
 def parse_frontmatter(text: str):
@@ -53,7 +98,7 @@ def get_scalar(frontmatter: str, key: str):
     return match.group(1).strip().strip('"').strip("'") if match else None
 
 
-def validate(root: Path) -> tuple[list[str], list[str], dict]:
+def validate(root: Path, metadata: dict | None = None) -> tuple[list[str], list[str], dict]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -96,6 +141,16 @@ def validate(root: Path) -> tuple[list[str], list[str], dict]:
         missing = [heading for heading in REQUIRED_SECTION_HEADINGS if heading not in section_text]
         if missing:
             errors.append(f"{path.name}: missing headings {missing}")
+
+    if metadata is not None:
+        coverage = section_coverage(root, metadata)
+        info["section_coverage"] = coverage
+        if coverage["total"] and coverage["ratio"] < COVERAGE_TARGET:
+            warnings.append(
+                f"section coverage {coverage['matched']}/{coverage['total']} "
+                f"({coverage['ratio']:.0%}) < {COVERAGE_TARGET:.0%}: "
+                f"missing {coverage['unmatched']}"
+            )
 
     section_links = re.findall(r"\[sec\d+\]\(([^)]+)\)", body)
     if not section_links:
@@ -141,18 +196,33 @@ def validate(root: Path) -> tuple[list[str], list[str], dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate a generated paper skill directory.")
     parser.add_argument("skill_dir", help="Path to the generated skill directory")
+    parser.add_argument(
+        "--metadata",
+        help="metadata.json from paper-to-skill extraction (enables section coverage check)",
+    )
     args = parser.parse_args()
 
+    metadata = None
+    if args.metadata:
+        metadata = json.loads(Path(args.metadata).read_text(encoding="utf-8"))
+
     root = Path(args.skill_dir)
-    errors, warnings, info = validate(root)
+    errors, warnings, info = validate(root, metadata)
     for warning in warnings:
         print(f"  WARN  {warning}")
     for error in errors:
         print(f"  ERROR {error}")
     status = "FAIL" if errors else "OK"
+    coverage = info.get("section_coverage")
+    coverage_text = ""
+    if coverage:
+        coverage_text = (
+            f"section coverage {coverage['matched']}/{coverage['total']} "
+            f"({coverage['ratio']:.0%}), "
+        )
     print(
         f"{status}: {root} - {info.get('core_tokens', 0)} core tokens, "
-        f"~{info.get('total_tokens', 0)} total tokens, "
+        f"~{info.get('total_tokens', 0)} total tokens, {coverage_text}"
         f"{len(errors)} error(s), {len(warnings)} warning(s)"
     )
     return 1 if errors else 0

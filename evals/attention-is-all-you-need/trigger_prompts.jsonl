@@ -1,0 +1,16 @@
+{"prompt":"用 vaswani-attention 技能解释 Transformer 的 scaled dot-product attention","should_trigger":true}
+{"prompt":"What does the Transformer paper say about positional encoding?","should_trigger":true}
+{"prompt":"How many P100 GPUs and how much time did the Transformer need for training?","should_trigger":true}
+{"prompt":"解释 Transformer 的多头注意力是怎么计算的","should_trigger":true}
+{"prompt":"论文里 beam search 的 beam size 是多少？","should_trigger":true}
+{"prompt":"What BLEU score did the Transformer achieve on WMT 2014 English-to-German?","should_trigger":true}
+{"prompt":"Explain the difference between additive and dot-product attention","should_trigger":true}
+{"prompt":"Attention Is All You Need 里 label smoothing 有什么影响？","should_trigger":true}
+{"prompt":"帮我写一个 Python 快速排序脚本","should_trigger":false}
+{"prompt":"How do I deploy this web application to production?","should_trigger":false}
+{"prompt":"今天北京天气怎么样？","should_trigger":false}
+{"prompt":"审查这段 TypeScript 代码的类型错误","should_trigger":false}
+{"prompt":"List all files in the current directory","should_trigger":false}
+{"prompt":"How do I configure a PostgreSQL database?","should_trigger":false}
+{"prompt":"帮我设计一个电商数据库表结构","should_trigger":false}
+{"prompt":"What is the capital of France?","should_trigger":false}

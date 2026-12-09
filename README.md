@@ -222,6 +222,30 @@ Typical conversion: a 15-page paper yields ~8K tokens of extracted text; the gen
 skill (SKILL.md + 5–7 sections + glossary/methods/cheatsheet) is typically ~15–20K tokens
 and is loaded on demand, not all at once.
 
+## Evaluation
+
+Generated skills can be checked offline with the evaluation harness. It validates
+artifact structure and budgets, measures section coverage against
+`metadata.section_headings`, checks that golden questions' required terms are
+represented, and reports a lexical trigger proxy. Runtime effectiveness (paired
+no-context / full-paper / skill runs) is documented in
+[evals/README.md](evals/README.md) and runs on demand.
+
+```bash
+# Validate evaluation datasets
+python tools/eval_skill.py --validate-datasets evals
+
+# Static evaluation: structure + coverage + trigger proxy + token load
+python tools/eval_skill.py --static --paper attention-is-all-you-need \
+  --skill-dir ~/.dsh/skills/vaswani-attention \
+  --metadata /tmp/paper_skill_work/metadata.json
+```
+
+Initial thresholds: validator errors 0, section coverage ≥90%, required terms
+≥90%, golden-question mention coverage ≥80%, trigger proxy F1 ≥0.80. See
+[evals/README.md](evals/README.md) for the dataset schema and the planned runtime
+(paired) protocol.
+
 ## Project Structure
 
 ```
@@ -246,7 +270,9 @@ paper-to-skill/
 │       └── pdf.py              # PDF extraction backends (pdftotext, pypdf, pdfminer, docling)
 ├── tools/
 │   ├── validate_skill.py       # Audit SKILL.md against host-agent rules
-│   └── validate_generated_skill.py  # Check a generated skill's structure and budgets
+│   ├── validate_generated_skill.py  # Check a generated skill's structure and budgets
+│   └── eval_skill.py           # Offline evaluation harness (datasets + static checks)
+├── evals/                      # Evaluation datasets and protocol
 ├── tests/
 ├── pyproject.toml
 ├── README.md
