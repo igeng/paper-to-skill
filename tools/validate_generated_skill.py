@@ -50,6 +50,10 @@ def estimate_tokens(text: str) -> int:
     return int(len(text.split()) / WORDS_PER_TOKEN)
 
 
+def _compact_text(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", text.casefold())
+
+
 def _normalize_heading(title: str) -> str:
     title = re.sub(r"^\s*\d+(?:\.\d+)*[.)]?\s+", "", title)
     return re.sub(r"\s+", " ", title).strip().casefold()
@@ -71,7 +75,12 @@ def section_coverage(root: Path, metadata: dict) -> dict:
     section_text = "\n".join(
         path.read_text(encoding="utf-8").casefold() for path in section_files
     )
-    unmatched = [heading for heading in headings if heading not in section_text]
+    section_compact = _compact_text(section_text)
+    unmatched = [
+        heading
+        for heading in headings
+        if heading not in section_text and _compact_text(heading) not in section_compact
+    ]
     matched = len(headings) - len(unmatched)
     ratio = matched / len(headings) if headings else 1.0
     return {
@@ -152,7 +161,7 @@ def validate(root: Path, metadata: dict | None = None) -> tuple[list[str], list[
                 f"missing {coverage['unmatched']}"
             )
 
-    section_links = re.findall(r"\[sec\d+\]\(([^)]+)\)", body)
+    section_links = re.findall(r"\[[^\]]+\]\((sections/[^)]+)\)", body)
     if not section_links:
         warnings.append("SKILL.md: no section index links found")
     for target in section_links:

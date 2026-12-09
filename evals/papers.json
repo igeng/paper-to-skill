@@ -9,6 +9,26 @@
       "paper_type": "technical",
       "skill_name": "vaswani-attention",
       "dataset_dir": "attention-is-all-you-need"
+    },
+    {
+      "id": "tinyllama",
+      "title": "TinyLlama: An Open-Source Small Language Model",
+      "authors": "Zhang et al.",
+      "year": 2024,
+      "arxiv": "2401.02385",
+      "paper_type": "technical",
+      "skill_name": "zhang-tinyllama",
+      "dataset_dir": "tinyllama"
+    },
+    {
+      "id": "lora",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "authors": "Hu et al.",
+      "year": 2021,
+      "arxiv": "2106.09685",
+      "paper_type": "technical",
+      "skill_name": "hu-lora",
+      "dataset_dir": "lora"
     }
   ]
 }

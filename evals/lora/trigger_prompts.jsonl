@@ -1,0 +1,16 @@
+{"prompt":"I want to fine-tune a 7B LLaMA model on a single 8GB GPU. How can LoRA reduce memory usage while keeping quality close to full fine-tuning?","should_trigger":true}
+{"prompt":"Explain the difference between the LoRA rank r and the alpha scaling factor α/r when setting up a PEFT configuration.","should_trigger":true}
+{"prompt":"Our team serves one base LLM for many customer-specific tasks and cannot store a full checkpoint per task. Is low-rank adaptation a good fit, and how do we swap the modules at inference?","should_trigger":true}
+{"prompt":"Could you compare adapters, prefix tuning, and LoRA for parameter-efficient fine-tuning of large language models?","should_trigger":true}
+{"prompt":"Can you summarize the key results of the LoRA paper on GPT-3 175B and GPT-2, including the trainable parameter counts?","should_trigger":true}
+{"prompt":"我在微调一个 13B 的中文大模型，显存不够，LoRA 的 rank 和 alpha 应该怎么设置？","should_trigger":true}
+{"prompt":"请解释 LoRA 的低秩分解原理，以及为什么 B 初始化为零、A 用高斯初始化。","should_trigger":true}
+{"prompt":"I'd like to apply a small task-specific weight update that can be merged into the base weights so that inference latency does not change. Which PEFT method should I use?","should_trigger":true}
+{"prompt":"Write a Python function that reads a CSV file with pandas and returns the top 10 rows by revenue.","should_trigger":false}
+{"prompt":"What's the weather forecast for Shanghai this weekend, and should I bring an umbrella?","should_trigger":false}
+{"prompt":"Our SaaS startup needs a pricing strategy for a new B2B analytics product. What tiers would you recommend?","should_trigger":false}
+{"prompt":"Fix this JavaScript error: 'Cannot read properties of undefined (reading map)' when I call items.map.","should_trigger":false}
+{"prompt":"Draft a polite follow-up email to a client who has not paid an overdue invoice.","should_trigger":false}
+{"prompt":"帮我写一个 SQL 查询，统计上个月每个销售区域的订单总额。","should_trigger":false}
+{"prompt":"Plan a three-day hiking trip to Huangshan, including transportation and lodging options.","should_trigger":false}
+{"prompt":"Compare PostgreSQL and MongoDB for a high-traffic e-commerce backend.","should_trigger":false}

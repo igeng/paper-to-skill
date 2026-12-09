@@ -619,8 +619,15 @@ def runtime_eval(
     use_judge: bool,
     full_text_path=None,
     max_context_chars: int = MAX_CONTEXT_CHARS,
+    judge_model_override: str | None = None,
 ) -> dict:
     config = load_api_config(api_config_path)
+    if judge_model_override:
+        judge_base = config.get("judge") or {
+            "base_url": config["base_url"],
+            "api_key": config["api_key"],
+        }
+        config["judge"] = {**judge_base, "model": judge_model_override}
     paper, questions, _, _ = load_paper(evals_dir, paper_id)
     if limit:
         questions = questions[:limit]
@@ -758,6 +765,7 @@ def main() -> int:
     parser.add_argument("--conditions", default=",".join(DEFAULT_CONDITIONS))
     parser.add_argument("--limit", type=int, help="Only evaluate the first N questions")
     parser.add_argument("--no-judge", action="store_true", help="Disable the LLM judge")
+    parser.add_argument("--judge-model", help="Override the judge model id")
     parser.add_argument("--evals-dir", default=str(DEFAULT_EVALS_DIR))
     parser.add_argument("--trigger-threshold", type=float, default=0.15)
     parser.add_argument("--json", action="store_true", help="Print report as JSON")
@@ -797,6 +805,7 @@ def main() -> int:
             args.limit,
             not args.no_judge,
             full_text_path=args.full_text,
+            judge_model_override=args.judge_model,
         )
         if args.out:
             Path(args.out).write_text(

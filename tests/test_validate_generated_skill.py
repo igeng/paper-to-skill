@@ -142,3 +142,25 @@ def test_low_section_coverage_warns(tmp_path):
     assert result.returncode == 0
     assert "section coverage 2/5 (40%)" in result.stdout
     assert "WARN" in result.stdout
+
+
+def test_section_coverage_handles_spaced_caps(tmp_path):
+    root = make_skill(tmp_path)
+    for number, title in ((1, "Introduction"), (2, "Methods")):
+        path = root / "sections" / f"{number:02d}-section-{number}.md"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace("Section Title", title, 1),
+            encoding="utf-8",
+        )
+    metadata = {
+        "section_headings": [
+            {"title": "1 I NTRODUCTION", "line": 1},
+            {"title": "2 M ETHODS", "line": 2},
+        ]
+    }
+    metadata_path = tmp_path / "metadata.json"
+    metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+    result = run_tool(root, "--metadata", str(metadata_path))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "section coverage 2/2 (100%)" in result.stdout

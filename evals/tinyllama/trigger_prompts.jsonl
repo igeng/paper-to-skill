@@ -1,0 +1,16 @@
+{"prompt":"What is the training throughput TinyLlama achieves per A100-40G GPU, and how many GPU-hours did it need to train 300B tokens compared with Pythia-1.0B and MPT-1.3B?","should_trigger":true}
+{"prompt":"Can you explain why TinyLlama trains a 1.1B model for trillions of tokens instead of following the compute-optimal scaling law, and what inference-optimal means here?","should_trigger":true}
+{"prompt":"Summarize the commonsense reasoning and InstructEval results of TinyLlama v1.1 and its Math&Code and Chinese variants against OPT-1.3B and the Pythia models.","should_trigger":true}
+{"prompt":"I want to reproduce TinyLlama's pre-training recipe for a small model; what data mixture, optimizer settings, and cooldown phase should I use?","should_trigger":true}
+{"prompt":"What is the architecture of TinyLlama - hidden size, layers, heads, context length, RoPE, RMSNorm, SwiGLU, and grouped-query attention?","should_trigger":true}
+{"prompt":"TinyLlama 的预训练数据由哪些部分组成？SlimPajama 和 StarCoder 的采样比例是多少？","should_trigger":true}
+{"prompt":"请总结 TinyLlama v1.1 的三阶段训练流程（基础预训练、持续预训练、cooldown）以及每个阶段使用的 token 数量。","should_trigger":true}
+{"prompt":"TinyLlama 在 MMLU、HumanEval 和中文基准上的表现如何？v1.1 的各个变体有什么区别？","should_trigger":true}
+{"prompt":"How do I fix a TypeError: 'NoneType' object is not subscriptable in my Python data pipeline?","should_trigger":false}
+{"prompt":"Write a SQL query that returns the top 10 customers by total revenue this quarter.","should_trigger":false}
+{"prompt":"What's the weather forecast for Shanghai this weekend, and should I bring an umbrella?","should_trigger":false}
+{"prompt":"Draft a product launch email for our new SaaS analytics tool aimed at small businesses.","should_trigger":false}
+{"prompt":"Explain how to configure a React useEffect hook so it does not cause infinite re-renders.","should_trigger":false}
+{"prompt":"帮我写一个读取 Excel 文件并生成柱状图的 Python 脚本。","should_trigger":false}
+{"prompt":"Create a quarterly budget forecast for a small retail business with 12 employees.","should_trigger":false}
+{"prompt":"What are the main differences between Docker and Kubernetes when deploying microservices?","should_trigger":false}

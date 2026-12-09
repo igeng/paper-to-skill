@@ -1,0 +1,26 @@
+{
+  "required_sections": [
+    "Introduction",
+    "Problem Statement",
+    "Existing Solutions",
+    "Our Method",
+    "Empirical Experiments",
+    "Related Works",
+    "Understanding the Low-Rank Updates",
+    "Conclusion and Future Work"
+  ],
+  "required_terms": [
+    "low-rank",
+    "trainable parameters",
+    "rank",
+    "alpha",
+    "W_q",
+    "W_v",
+    "forward pass",
+    "inference latency",
+    "GPU memory",
+    "full fine-tuning",
+    "adapters",
+    "prefix tuning"
+  ]
+}

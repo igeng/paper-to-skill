@@ -145,22 +145,36 @@ The `skill` condition loads only the on-demand view of the artifact: the
 
 ## Baseline results (2026-12-09)
 
-Attention Is All You Need, 20 golden questions, one run, `deepseek-flash` as both
-executor and judge:
+Three papers, 20 golden questions each, one run per paper, `deepseek-flash` as
+both executor and judge. Skill artifacts are generated outside this repository
+and are not committed.
 
-| Condition | Accuracy | Numeric recall | Total tokens | Avg latency |
-|---|---:|---:|---:|---:|
-| `no_context` | 0.75 | 0.64 | 8,455 | 2.51 s |
-| `full_text` | 0.95 | 0.951 | 218,614 | 1.63 s |
-| `skill` | **1.00** | **0.987** | 135,904 | 1.84 s |
+| Paper | no-context acc | full-text acc | skill acc | skill − no-context | skill − full-text | skill/full-text tokens |
+|---|---:|---:|---:|---:|---:|---:|
+| Attention Is All You Need | 0.70 | 0.90 | **1.00** | **+30pp** | +10pp | 0.589 |
+| TinyLlama | 0.15 | 0.90 | **1.00** | **+85pp** | +10pp | 0.664 |
+| LoRA | 0.25 | 0.85 | **0.947** | **+69.7pp** | +9.7pp | 0.272 |
 
-- Skill vs no-context: **+25pp accuracy**; skill vs full-text: **+5pp**.
-- Skill/full-text token ratio: **0.622** — below the full-text cost, but above the
-  ≤0.50 target. The oversized `03-model-architecture.md` section (~3.5K tokens)
-  is a known contributor; trim it (or adjust on-demand loading) before re-running.
-- Caveat: this paper is widely memorized (no-context already 0.75), single run,
-  same-model judge. Add less-memorized papers and multiple runs before treating
-  these numbers as a stable benchmark.
+Static checks before the runtime runs: all three skills had 0 validator errors,
+100% section coverage, 100% golden-question mention coverage, 100% required-term
+coverage, and trigger-proxy F1 of 0.88 (Attention, after trimming its 03 section),
+0.80 (TinyLlama), and 1.00 (LoRA).
+
+Observations:
+
+- The skill wins on all three papers; the less-memorized papers show the largest
+  no-context → skill gains (TinyLlama +85pp, LoRA +70pp), confirming the Attention
+  ceiling effect.
+- Skill accuracy is consistently ~10pp above the full-text condition in this single
+  run. Treat this as a hypothesis (structured/compact context may help), not a
+  settled result: one run, same-model judge, no confidence intervals.
+- Token ratio depends on paper length: 0.27 for the 26-page LoRA paper, but
+  0.59–0.66 for the shorter papers, where `SKILL.md` + one section is a larger
+  fraction of the raw text. The ≤0.50 target is met for long papers and missed for
+  short ones; trim oversized sections or adjust the target/loading policy.
+- Caveats unchanged: single run, same-model judge, lexical trigger proxy only, no
+  human review. Add multiple runs and an independent judge before treating these
+  as stable benchmarks.
 
 ## Limitations / honesty notes
 

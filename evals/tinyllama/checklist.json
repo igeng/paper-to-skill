@@ -1,0 +1,4 @@
+{
+  "required_sections": ["Introduction", "Pre-training", "Results", "Conclusion"],
+  "required_terms": ["SlimPajama", "StarCoder", "grouped-query attention", "RoPE", "SwiGLU", "RMSNorm", "FlashAttention-2", "FSDP", "cooldown", "HumanEval", "MMLU", "Math&Code"]
+}
