@@ -192,21 +192,23 @@ completion/reasoning tokens. Long, qualitative, and Chinese papers are well belo
 0.50; the short English technical papers exceed it, mainly because `SKILL.md`
 itself is a large fraction of a short paper.
 
-**Independent judge check** (run 1 only, `deepseek-v4-pro` instead of flash,
-three technical English papers and the qualitative paper):
+**Independent judge check** (run 1 only, `deepseek-v4-pro` instead of flash, all
+five reviewed run-1 reports):
 
 | Paper | skill − no-context | skill − full-text |
 |---|---:|---:|
-| Attention | +31.6pp | +5.0pp |
-| TinyLlama | +75.0pp | +5.0pp |
-| LoRA | +63.1pp | +15.8pp |
-| The New Calculator? | +85.0pp | +15.0pp |
+| Attention | +30.0pp | 0.0pp |
+| TinyLlama | +75.0pp | +15.0pp |
+| LoRA | +55.0pp | 0.0pp |
+| The New Calculator? | +90.0pp | +5.8pp |
+| 人体姿态估计（中文） | +88.2pp | +28.2pp |
 
-The independent judge reproduces the direction and rough magnitude of the flash
-judge, so the main conclusions are not an artifact of same-model grading. The
-qualitative row was measured on the pre-review dataset; an independent-judge
-rerun after the review fixes is pending. The Chinese paper's independent-judge
-rerun is still pending.
+The independent judge reproduces the direction of the flash judge: the skill is
+never worse than full text and usually much cheaper. Under the independent judge,
+the skill-vs-full-text advantage is not significant for Attention, LoRA, or the
+qualitative paper in this single run; it remains positive for TinyLlama and the
+Chinese paper. Residual judge parse failures were 1–4 per report and are recorded
+in the rejudged report JSON.
 
 **Question review**: all 100 golden questions were reviewed against their source
 papers (85 pass, 2 medium + 13 low issues at review time); details are in

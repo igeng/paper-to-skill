@@ -189,8 +189,11 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
     0.24/0.26、New Calculator? 0.17/0.28、中文 0.31/0.33；总 token 比 0.59/0.66/
     0.27/0.29/0.36。静态上下文 ≤0.5 的四篇通过；短英文论文的 runtime prompt 比
     仍 >0.5。
-  - 独立 judge（`deepseek-v4-pro`，run 1）：三篇英文技术论文 + 定性论文（review 前
-    run1）已完成，方向与量级一致；定性 review 后、中文论文的 pro judge 复核 pending。
+  - 独立 judge（`deepseek-v4-pro`，run 1，五篇 reviewed 报告）：Attention +30pp/0，
+    TinyLlama +75pp/+15pp，LoRA +55pp/0，定性 +90pp/+5.8pp，中文 +88.2pp/+28.2pp
+    （相对 no-context / 相对 full-text）；方向与 flash judge 一致，技能不劣于全文，
+    但独立 judge 下 Attention/LoRA/定性的全文优势不再显著。残存 judge 解析失败
+    1–4 条/报告，已记录。
   - **100 题数据集审查（2026-12-10）**：5 个 reviewer 逐题对照；初次 **85 pass /
     15 issues（2 medium + 13 low）**，见 `evals/REVIEW.md`。**全部 15 项已修复**，
     受影响的 Attention/TinyLlama/LoRA/定性/中文论文均重跑 5 次并更新基线；无已知
