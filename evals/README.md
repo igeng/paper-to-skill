@@ -163,9 +163,8 @@ Static checks: four English skills had 0 validator errors, 100% section coverage
 100% golden-question mention coverage, 100% required-term coverage, trigger-proxy
 F1 of 0.88 (Attention, after trimming its 03 section), 0.80 (TinyLlama), 1.00
 (LoRA), 0.82 (The New Calculator?). The Chinese skill had 0 validator errors, 100%
-golden-question mention coverage, required-term coverage 11/12 (92%), trigger-proxy
-F1 1.00; section coverage was not computed because the converter's layout extraction
-detected 0 headings on this two-column Chinese PDF (see limitations).
+section coverage (5/5), 100% golden-question mention coverage, required-term
+coverage 11/12 (92%), and trigger-proxy F1 1.00.
 
 **Independent judge check** (run 1 only, `deepseek-v4-pro` instead of flash, three
 technical English papers):
@@ -194,12 +193,13 @@ Observations:
 - **CJK extraction/tokenization (fixed during this round)**: the converter now
   (a) selects `pdftotext -raw` reading order when significant CJK content is
   detected (layout mode interleaves CJK columns), (b) normalizes spaced CJK
-  headings such as `0  引   言` and detects `结语`/`实验`, and (c) writes
-  `metadata.json` as UTF-8. `estimate_tokens` now counts CJK characters (~1
-  token/char) instead of whitespace words, which previously under-counted Chinese
-  skills by ~4×. The baseline runs above already used reading-order text for the
-  Chinese paper; a regression extraction now reports sections 0–4 (plus a few
-  prose keyword false positives in the section list).
+  headings such as `0  引   言` and detects `结语`/`实验`, (c) filters bare table
+  header labels ("方法", "methods") that sit below table/figure captions, and
+  (d) writes `metadata.json` as UTF-8. `estimate_tokens` now counts CJK
+  characters (~1 token/char) instead of whitespace words, which previously
+  under-counted Chinese skills by ~4×. The baseline runs above already used
+  reading-order text for the Chinese paper; a regression extraction now detects
+  exactly its five top-level sections (0–4).
 - **Token ratio depends on paper length/type**: 0.26–0.29 for the long papers and
   the Chinese paper, but 0.59–0.66 for the shorter English technical papers. The
   ≤0.50 target is met for long/CJK papers only; either trim oversized sections

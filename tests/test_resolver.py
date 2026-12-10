@@ -219,6 +219,36 @@ This is the reference section.
             assert any(expected in title for title in titles), (expected, titles)
         assert result["sections_detected"] >= 5
 
+    def test_table_header_labels_are_not_headings(self):
+        text = (
+            "0 引 言\n正文\n\n"
+            "表 1 三种注意力机制对比\nTable 1 Comparison of attention\n"
+            "方法\nMHSA\nCCA\n\n"
+            "1 相关工作\n正文\n"
+        )
+        result = detect_paper_structure(text)
+        titles = [entry["title"] for entry in result["section_headings"]]
+        assert "方法" not in titles
+        assert any("引言" in title for title in titles)
+
+    def test_english_table_header_methods_is_not_a_heading(self):
+        text = (
+            "1 Introduction\nbody\n\n"
+            "Table 4 Performance on MPII\nmethods\nTokenPose\nHRNet\n\n"
+            "2 Related Work\nbody\n"
+        )
+        result = detect_paper_structure(text)
+        titles = [entry["title"] for entry in result["section_headings"]]
+        assert "methods" not in titles
+        assert "1 Introduction" in titles
+        assert "2 Related Work" in titles
+
+    def test_unnumbered_methods_heading_without_table_is_kept(self):
+        text = "Introduction\nbody\n\nMethods\nbody\n"
+        result = detect_paper_structure(text)
+        titles = [entry["title"] for entry in result["section_headings"]]
+        assert "Methods" in titles
+
 
 class TestParseArguments:
     def test_basic(self):

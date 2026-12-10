@@ -171,6 +171,33 @@ _NUMBERED_HEADING_STOPWORDS = frozenset({
 })
 _NUMBERED_HEADING_MAX_WORDS = 10
 
+# Table/figure caption + generic label: PDF extraction often puts a table
+# header cell ("方法", "methods") on its own line right below the caption.
+_TABLE_CAPTION = re.compile(
+    r"^\s*(?:Table|Figure|Fig\.?|图|表)\s*\d+", re.IGNORECASE
+)
+_GENERIC_HEADING_LABEL = re.compile(
+    r"^\s*(?:方法|实验|结果|讨论|分析|结论|总结|引言|相关工作|背景|"
+    r"methods?|results?|discussion|conclusions?|analysis|references?)\s*$",
+    re.IGNORECASE,
+)
+
+
+def _is_table_fragment_heading(lines: list[str], index: int, title: str) -> bool:
+    """Skip bare generic labels immediately below a table/figure caption."""
+    if not _GENERIC_HEADING_LABEL.match(title):
+        return False
+    checked = 0
+    cursor = index - 1
+    while cursor >= 0 and checked < 3:
+        previous = lines[cursor].strip()
+        if previous:
+            checked += 1
+            if _TABLE_CAPTION.match(previous):
+                return True
+        cursor -= 1
+    return False
+
 
 def _is_numbered_heading(line: str) -> bool:
     """Detect single-level numbered headings with title-case guards."""
@@ -382,6 +409,8 @@ def detect_paper_structure(text: str) -> dict:
     for line_number, line in enumerate(lines, start=1):
         s = _normalize_heading_spaces(line)
         if _is_heading(s) or _is_numbered_heading(s):
+            if _is_table_fragment_heading(lines, line_number - 1, s):
+                continue
             sections_found.append(s)
             section_entries.append({"title": s, "line": line_number})
             cat = _classify_section(s)

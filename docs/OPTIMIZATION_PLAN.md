@@ -178,8 +178,10 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
   - **CJK 支持修复（2026-12-10）**：`estimate_tokens` 改为 CJK 字符按 ~1 token/字
     计数；检测到显著 CJK 内容时自动改用 `pdftotext -raw` 阅读顺序（`-layout` 会
     交错中文双栏）；标题检测支持 `0  引   言` 这类空格标题并补充“实验/结语”；
-    `metadata.json` 改为 UTF-8 写出。回归：中文 PDF 现在识别 0–4 章节（仍有少量
-    正文关键词误报）；英文 Attention 抽取保持 9 个章节不变。
+    过滤表格/图标题下的裸标签行（“方法”“methods”）；`metadata.json` 改为 UTF-8
+    写出。回归：中文 PDF 现在精确识别 0–4 共 5 个顶层章节，静态 section coverage
+    5/5；英文 Attention 抽取保持 9 个章节不变。
+  - 完整测试数：**83 passed**。
   - 独立 judge（`deepseek-v4-pro`，run 1，三篇英文技术论文）复现方向；定性/中文论文的
     独立 judge 复核未完成（已取消以控制时间）。
   - judge 预算修复（2048 + 4096 重试）；残存失败记录在报告 JSON。
