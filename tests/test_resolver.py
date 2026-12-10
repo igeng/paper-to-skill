@@ -204,6 +204,21 @@ This is the reference section.
             {"title": "1 Introduction", "line": 3},
         ]
 
+    def test_chinese_spaced_headings_are_detected(self):
+        text = (
+            "标题\n\n"
+            "0  引    言\n正文\n\n"
+            "1   相关工作\n正文\n\n"
+            "2  MMSF 方法\n正文\n\n"
+            "3   实    验\n正文\n\n"
+            "4   结    语\n正文\n"
+        )
+        result = detect_paper_structure(text)
+        titles = [entry["title"] for entry in result["section_headings"]]
+        for expected in ("引言", "相关工作", "MMSF 方法", "实验", "结语"):
+            assert any(expected in title for title in titles), (expected, titles)
+        assert result["sections_detected"] >= 5
+
 
 class TestParseArguments:
     def test_basic(self):

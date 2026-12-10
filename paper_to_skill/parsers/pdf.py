@@ -1,37 +1,66 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 
+# Han, Hiragana, Katakana and Hangul blocks. CJK text in two-column PDFs is
+# often unreadable when pdftotext preserves the physical layout, so for CJK
+# documents the reading-order output is preferred.
+_CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]")
+
+
+def _run_pdftotext(pdf_path: str, mode_args: list[str]) -> str | None:
+    result = subprocess.run(
+        ["pdftotext", *mode_args, pdf_path, "-"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+    )
+    if result.returncode != 0:
+        return None
+    if result.stdout is None:
+        print("  [warn] pdftotext produced no decodable output", file=sys.stderr)
+        return None
+    return result.stdout
+
+
+def _has_significant_cjk(text: str) -> bool:
+    if not text:
+        return False
+    cjk_chars = len(_CJK_RE.findall(text))
+    non_space = len(re.sub(r"\s", "", text))
+    return cjk_chars >= 50 and cjk_chars / max(1, non_space) >= 0.05
+
 
 def extract_with_pdftotext(pdf_path: str) -> str | None:
     """Return extracted text on success (possibly "" for text-less PDFs),
-    or None when pdftotext is unavailable / the call failed. Empty string and
-    None mean different things: the former is a successful extraction of a
-    PDF with no text layer, the latter is "this backend does not exist".
+    or None when the backend is unavailable / fails.
+
+    Two-column CJK PDFs are read in reading order (no ``-layout``) because
+    layout-preserving output interleaves the columns; non-CJK documents keep
+    the previous ``-layout`` behavior.
     """
     if not shutil.which("pdftotext"):
         return None
     try:
         pdf_path = os.path.abspath(pdf_path)
-        result = subprocess.run(
-            ["pdftotext", "-layout", pdf_path, "-"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=120,
-        )
-        if result.returncode == 0:
-            if result.stdout is None:
+        layout_text = _run_pdftotext(pdf_path, ["-layout"])
+        if layout_text is None:
+            return None
+        if _has_significant_cjk(layout_text):
+            reading_order = _run_pdftotext(pdf_path, ["-raw"])
+            if reading_order is not None:
                 print(
-                    "  [warn] pdftotext produced no decodable output",
+                    "  [info] CJK content detected; using reading-order pdftotext output",
                     file=sys.stderr,
                 )
-                return None
-            return result.stdout
+                return reading_order
+        return layout_text
     except Exception as e:
         print(f"  [warn] extract_with_pdftotext failed: {type(e).__name__}: {e}", file=sys.stderr)
     return None

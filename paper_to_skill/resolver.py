@@ -50,10 +50,10 @@ _CN_SECTIONS = (
     "摘要|"
     "引言|绪论|前言|导论|背景|"
     "相关工作|文献综述|文献回顾|相关研究|"
-    "方法|方法论|实验设计|实验方法|研究方法|"
+    "方法|方法论|实验|实验设计|实验方法|研究方法|"
     "结果|实验结果|分析与讨论|结果与讨论|结果与分析|"
     "讨论|分析|消融实验|案例研究|"
-    "结论|总结|结论与展望|未来工作|局限性|"
+    "结论|总结|结论与展望|结语|未来工作|局限性|"
     "致谢|鸣谢|"
     "参考文献|引用文献|"
     "附录|附件|补充材料"
@@ -127,13 +127,33 @@ _PAPER_SECTION_PATTERN = re.compile(
 # shown…") is prose / a cross-reference, not a heading.
 _SECTION_TAIL = re.compile(r"^\s*$|^\s*[.:\-—–]|^\s+[A-ZÀ-Þ0-9\"“(]")
 
+_CJK_HEADING_CHARS = r"\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af"
+_CJK_SPACE_RE = re.compile(
+    rf"(?<=[{_CJK_HEADING_CHARS}])\s+(?=[{_CJK_HEADING_CHARS}])"
+)
+_LEADING_NUMBER_RE = re.compile(r"^(\d+(?:\.\s*\d+)*)\s+")
+
+
+def _normalize_heading_spaces(line: str) -> str:
+    """Collapse CJK inter-character spaces and normalize leading numbering.
+
+    Multi-column CJK PDF extraction frequently yields headings such as
+    "0         引   言"; normalizing them lets the existing heading patterns
+    detect the section.
+    """
+    text = _CJK_SPACE_RE.sub("", line.strip())
+    return _LEADING_NUMBER_RE.sub(
+        lambda match: re.sub(r"\s+", "", match.group(1)) + " ", text
+    )
+
 
 def _is_heading(line: str) -> bool:
-    m = _PAPER_SECTION_PATTERN.match(line.strip())
+    normalized = _normalize_heading_spaces(line)
+    m = _PAPER_SECTION_PATTERN.match(normalized)
     if not m:
         return False
     # Reject prose cross-references: "Section 3 explores…" etc.
-    rest = line[m.end():]
+    rest = normalized[m.end():]
     return bool(_SECTION_TAIL.match(rest))
 
 
@@ -154,6 +174,7 @@ _NUMBERED_HEADING_MAX_WORDS = 10
 
 def _is_numbered_heading(line: str) -> bool:
     """Detect single-level numbered headings with title-case guards."""
+    line = _normalize_heading_spaces(line)
     m = _NUMBERED_HEADING.match(line)
     if not m:
         return False
@@ -359,7 +380,7 @@ def detect_paper_structure(text: str) -> dict:
     has_toc = bool(_TOC_PATTERN.search(text[:30000]))
 
     for line_number, line in enumerate(lines, start=1):
-        s = line.strip()
+        s = _normalize_heading_spaces(line)
         if _is_heading(s) or _is_numbered_heading(s):
             sections_found.append(s)
             section_entries.append({"title": s, "line": line_number})

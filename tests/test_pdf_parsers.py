@@ -67,3 +67,20 @@ def test_pdfinfo_decodes_utf8_and_reads_pages(monkeypatch):
     assert pdf_parser.count_pages("paper.pdf") == 7
     assert calls["encoding"] == "utf-8"
     assert calls["errors"] == "replace"
+
+
+def test_pdftotext_prefers_reading_order_for_cjk(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        if "-layout" in cmd:
+            return SimpleNamespace(returncode=0, stdout="中文内容" * 200)
+        return SimpleNamespace(returncode=0, stdout="reading-order 中文内容" * 100)
+
+    monkeypatch.setattr(pdf_parser.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(pdf_parser.subprocess, "run", fake_run)
+
+    result = pdf_parser.extract_with_pdftotext("paper.pdf")
+    assert result.startswith("reading-order")
+    assert len(calls) >= 2

@@ -149,7 +149,9 @@ def _main() -> None:
         **consolidated_structure,
     }
 
-    OUTPUT_META.write_text(json.dumps(metadata, indent=2, ensure_ascii=False))
+    OUTPUT_META.write_text(
+        json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     print("\nExtraction complete:")
     print(f"   Sources  : {len(extracted_sources)} processed")

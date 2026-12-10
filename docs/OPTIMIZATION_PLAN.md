@@ -175,9 +175,11 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
   - 结论：技能相对无上下文显著更准；相对全文“不劣于、通常更省”，在长/定性/中文论文上
     有显著增益，短英文技术论文无显著差异。长论文与中文论文 token 比 0.26–0.29 达标；
     短论文 0.59–0.66 未达 ≤0.50。
-  - **CJK 支持修复**：`estimate_tokens` 改为 CJK 字符按 ~1 token/字计数（原按空白词
-    会低估中文技能约 4×）；中文两栏 PDF 的 `-layout` 抽取会交错列、检测 0 个章节，
-    本次评测改用 reading-order 抽取生成技能/full_text，后续应增加 CJK 抽取策略。
+  - **CJK 支持修复（2026-12-10）**：`estimate_tokens` 改为 CJK 字符按 ~1 token/字
+    计数；检测到显著 CJK 内容时自动改用 `pdftotext -raw` 阅读顺序（`-layout` 会
+    交错中文双栏）；标题检测支持 `0  引   言` 这类空格标题并补充“实验/结语”；
+    `metadata.json` 改为 UTF-8 写出。回归：中文 PDF 现在识别 0–4 章节（仍有少量
+    正文关键词误报）；英文 Attention 抽取保持 9 个章节不变。
   - 独立 judge（`deepseek-v4-pro`，run 1，三篇英文技术论文）复现方向；定性/中文论文的
     独立 judge 复核未完成（已取消以控制时间）。
   - judge 预算修复（2048 + 4096 重试）；残存失败记录在报告 JSON。
