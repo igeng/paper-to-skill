@@ -165,8 +165,8 @@ generated outside this repository and are not committed. Values are mean [95% CI
 | Attention | 0.65 [0.58, 0.72] | 0.96 [0.91, 1.00] | **1.00 [1.00, 1.00]** | **+35pp [28, 42]** | +4pp [−1, 9] | 0.59 |
 | TinyLlama | 0.22 [0.16, 0.28] | 0.88 [0.85, 0.91] | **0.98 [0.92, 1.00]** | **+76pp [67, 85]** | **+10pp [6, 14]** | 0.66 |
 | LoRA | 0.18 [0.09, 0.28] | 0.88 [0.82, 0.93] | **0.91 [0.85, 0.96]** | **+73pp [62, 83]** | +3pp [−7, 13] | 0.27 |
-| The New Calculator? (qualitative) | 0.00 [0.00, 0.00] | 0.68 [0.57, 0.79] | **0.85 [0.81, 0.89]** | **+85pp [81, 89]** | **+17pp [6, 28]** | 0.29 |
-| 人体姿态估计（中文） | 0.00 [0.00, 0.00] | 0.63 [0.57, 0.69] | **0.90 [0.86, 0.94]** | **+90pp [86, 94]** | **+27pp [20, 34]** | 0.26 |
+| The New Calculator? (qualitative) | 0.00 [0.00, 0.00] | 0.73 [0.62, 0.84] | **0.84 [0.75, 0.93]** | **+84pp [75, 93]** | **+11pp [3, 19]** | 0.29 |
+| 人体姿态估计（中文） | 0.00 [0.00, 0.00] | 0.75 [0.65, 0.85] | **0.87 [0.84, 0.90]** | **+87pp [84, 90]** | +12pp [−1, 25] | 0.36 |
 
 Static checks: four English skills had 0 validator errors, 100% section coverage,
 100% golden-question mention coverage, 100% required-term coverage, trigger-proxy
@@ -182,8 +182,8 @@ coverage 11/12 (92%), and trigger-proxy F1 1.00.
 | Attention | 0.46 | 0.58 | 0.59 |
 | TinyLlama | 0.66 | 0.65 | 0.66 |
 | LoRA | 0.25 | 0.26 | 0.27 |
-| The New Calculator? | 0.17 | 0.27 | 0.29 |
-| 人体姿态估计（中文） | 0.31 | 0.24 | 0.26 |
+| The New Calculator? | 0.17 | 0.28 | 0.29 |
+| 人体姿态估计（中文） | 0.31 | 0.33 | 0.36 |
 
 `static query-load ratio` uses the artifact snapshot and the paper's estimated
 tokens; `runtime prompt-token ratio` comes from the saved reports' actual
@@ -204,13 +204,15 @@ three technical English papers and the qualitative paper):
 
 The independent judge reproduces the direction and rough magnitude of the flash
 judge, so the main conclusions are not an artifact of same-model grading. The
-Chinese paper's independent-judge rerun is still pending.
+qualitative row was measured on the pre-review dataset; an independent-judge
+rerun after the review fixes is pending. The Chinese paper's independent-judge
+rerun is still pending.
 
 **Question review**: all 100 golden questions were reviewed against their source
-papers (85 pass, 2 medium + 13 low issues); details and pending fixes are in
-[REVIEW.md](REVIEW.md). The only applied fix so far is Attention q03's
-`must_contain` (static-only); medium issues should be fixed together with a rerun
-of the affected paper's 5 runs.
+papers (85 pass, 2 medium + 13 low issues at review time); details are in
+[REVIEW.md](REVIEW.md). After the review, 11 issues were fixed (including both
+medium issues and the Attention `must_contain` issue) and the qualitative/Chinese
+5-run baselines were rerun; 4 low-severity questions remain open.
 
 Observations:
 
@@ -218,12 +220,14 @@ Observations:
   largest on less-memorized papers and the Chinese paper (+85 to +90pp, where
   no-context is near zero).
 - **Skill vs full-text is mixed but never worse**: significant gains on TinyLlama
-  (+10pp), The New Calculator? (+17pp), and the Chinese paper (+27pp); not
-  significant on Attention (+4pp) and LoRA (+3pp). The conservative claim is
-  “**no worse than full text, much cheaper**”, with extra benefit on long,
-  text-heavy, or non-English papers.
-- **The Chinese paper is the strongest cross-language case**: full text (12 pages)
-  reaches 63%, while the on-demand skill reaches 90% at 26% of the tokens.
+  (+10pp) and The New Calculator? (+11pp); Attention (+4pp), LoRA (+3pp), and the
+  Chinese paper (+12pp, CI [−1, 25]) are not significant. The conservative claim
+  is “**no worse than full text, much cheaper**”; long, text-heavy, or non-English
+  papers show the clearest extra benefit.
+- **The Chinese paper is the strongest cross-language case for skill-vs-no-context**:
+  no-context is 0%, the skill reaches 87%; the full-text baseline also improves to
+  75% once the converter uses reading-order extraction, so the skill’s advantage
+  over full text is smaller (+12pp, not significant).
 - **CJK extraction/tokenization (fixed during this round)**: the converter now
   (a) selects `pdftotext -raw` reading order when significant CJK content is
   detected (layout mode interleaves CJK columns), (b) normalizes spaced CJK
@@ -235,12 +239,11 @@ Observations:
   reading-order text for the Chinese paper; a regression extraction now detects
   exactly its five top-level sections (0–4).
 - **Token efficiency depends on paper length/type**: static query-load ratio is
-  0.25–0.46 for Attention/LoRA and 0.17–0.31 for the qualitative/Chinese papers,
-  but 0.66 for TinyLlama; runtime prompt ratios are similar (0.24–0.65). Long and
-  CJK papers meet the ≤0.50 context target; short papers do not, mainly because
-  `SKILL.md` is a large fraction of a short paper. Total token ratio (0.26–0.66)
-  includes answer/reasoning costs and is reported for cost, not as the sole
-  efficiency gate.
+  0.25–0.46 for Attention/LoRA, 0.17 for The New Calculator?, and 0.31 for the
+  Chinese paper, but 0.66 for TinyLlama; runtime prompt ratios are 0.26–0.65.
+  Static context load ≤0.50 for four papers; runtime prompt ratio ≤0.50 for
+  LoRA/New Calculator?/Chinese. Total token ratio (0.27–0.66) includes
+  answer/reasoning costs and is reported for cost, not as the sole efficiency gate.
 - **Judge reliability**: reasoning-model judges sometimes consumed the output
   budget before emitting JSON, causing fallback to numeric grading. The tool now
   uses a 2,048-token budget with a 4,096-token retry.
