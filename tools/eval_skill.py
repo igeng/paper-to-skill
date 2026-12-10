@@ -42,6 +42,7 @@ COVERAGE_TARGET = 0.9
 TERM_TARGET = 0.9
 ARTIFACT_TARGET = 0.8
 TRIGGER_F1_TARGET = 0.8
+CONTEXT_LOAD_TARGET = 0.5
 
 
 def estimate_tokens(text: str) -> int:
@@ -328,6 +329,15 @@ def static_eval(
 
     section_tokens = snapshot["section_tokens"] or [0]
     query_load = snapshot["core_tokens"] + int(statistics.median(section_tokens))
+    paper_tokens = (metadata or {}).get("estimated_tokens")
+    query_load_ratio = (
+        round(query_load / paper_tokens, 3) if paper_tokens else None
+    )
+    if query_load_ratio is not None and query_load_ratio > CONTEXT_LOAD_TARGET:
+        eval_warnings.append(
+            f"per-query context load ratio {query_load_ratio:.2f} > "
+            f"{CONTEXT_LOAD_TARGET:.2f}"
+        )
     status = "fail" if errors else ("warn" if eval_warnings else "pass")
     return {
         "paper": paper_id,
@@ -343,12 +353,15 @@ def static_eval(
             "core": snapshot["core_tokens"],
             "sections_total": sum(snapshot["section_tokens"]),
             "query_load_estimate": query_load,
+            "paper_tokens": paper_tokens,
+            "query_load_ratio": query_load_ratio,
         },
         "thresholds": {
             "section_coverage": COVERAGE_TARGET,
             "required_terms": TERM_TARGET,
             "artifact_coverage": ARTIFACT_TARGET,
             "trigger_f1": TRIGGER_F1_TARGET,
+            "context_load": CONTEXT_LOAD_TARGET,
         },
         "warnings": eval_warnings,
     }
@@ -382,6 +395,11 @@ def print_report(report: dict) -> None:
         f"tokens: core {tokens['core']} | sections {tokens['sections_total']} | "
         f"per-query load estimate {tokens['query_load_estimate']}"
     )
+    if tokens.get("query_load_ratio") is not None:
+        print(
+            f"context load ratio: {tokens['query_load_ratio']:.2f} "
+            f"(paper ~{tokens['paper_tokens']} tokens; target ≤{CONTEXT_LOAD_TARGET:.2f})"
+        )
     for warning in report["warnings"]:
         print(f"  WARN  {warning}")
     for error in validators["errors"]:
@@ -608,6 +626,7 @@ def _condition_metrics(results: list[dict]) -> dict:
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
             "total_tokens": prompt_tokens + completion_tokens,
+            "avg_prompt_tokens": round(prompt_tokens / len(subset), 1),
             "avg_latency_s": round(statistics.mean([row["latency_s"] for row in subset]), 2),
         }
     return metrics
@@ -708,6 +727,10 @@ def runtime_eval(
             deltas["skill_vs_full_text_token_ratio"] = round(
                 metrics["skill"]["total_tokens"] / metrics["full_text"]["total_tokens"], 3
             )
+        if metrics["full_text"]["prompt_tokens"]:
+            deltas["skill_vs_full_text_prompt_token_ratio"] = round(
+                metrics["skill"]["prompt_tokens"] / metrics["full_text"]["prompt_tokens"], 3
+            )
     return {
         "paper": paper_id,
         "paper_title": paper["title"],
@@ -736,6 +759,7 @@ def print_runtime_report(report: dict) -> None:
             f"{condition:11} accuracy={metrics['accuracy']} "
             f"numeric={metrics['numeric_recall']} "
             f"tokens={metrics['total_tokens']} "
+            f"prompt={metrics.get('avg_prompt_tokens', '?')}/q "
             f"latency={metrics['avg_latency_s']}s"
         )
     if report["deltas"]:

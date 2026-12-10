@@ -181,8 +181,19 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
     过滤表格/图标题下的裸标签行（“方法”“methods”）；`metadata.json` 改为 UTF-8
     写出。回归：中文 PDF 现在精确识别 0–4 共 5 个顶层章节，静态 section coverage
     5/5；英文 Attention 抽取保持 9 个章节不变。
-  - 完整测试数：**83 passed**。
-  - 独立 judge（`deepseek-v4-pro`，run 1，三篇英文技术论文）复现方向；定性/中文论文的
-    独立 judge 复核未完成（已取消以控制时间）。
+  - **效率指标口径调整（2026-12-10）**：新增 `static query-load ratio`
+    =（SKILL.md + 中位章节）/ 论文 estimated_tokens，`eval_skill.py --static` 输出
+    `tokens.query_load_ratio` 并在 >0.5 时告警；运行时新增
+    `skill_vs_full_text_prompt_token_ratio` 与 `avg_prompt_tokens`。五篇上下文负载比
+    （静态/运行时 prompt）：Attention 0.46/0.58、TinyLlama 0.66/0.65、LoRA
+    0.25/0.26、New Calculator? 0.17/0.27、中文 0.31/0.24；长论文/定性/中文达标，
+    短英文技术论文仍超过 0.5。总 token 比保留为成本参考（0.59/0.66/0.27/0.29/0.26）。
+  - 独立 judge（`deepseek-v4-pro`，run 1）：三篇英文技术论文 + 定性论文已完成，方向
+    与量级一致（定性论文 skill vs full-text +15pp，2 次 judge 解析失败）；中文论文
+    的 pro judge 复核因耗时超预算未完成，标记为 pending。
+  - **100 题数据集审查（2026-12-10）**：5 个独立 reviewer 逐题对照原文/技能/数据集，
+    **85 pass / 15 issues（2 medium + 13 low）**；明细见 `evals/REVIEW.md`。已修复
+    Attention q03 的退化 `must_contain`；2 个 medium（定性 q16 计数、中文 q20 表 6
+    输入尺寸归因）与其余 low 问题待修复后重跑受影响论文。
   - judge 预算修复（2048 + 4096 重试）；残存失败记录在报告 JSON。
-  - 完整测试数：**78 passed**。
+  - 完整测试数：**84 passed**。

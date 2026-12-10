@@ -113,6 +113,28 @@ def test_static_eval_reports_json(tmp_path):
     assert 0.0 <= report["artifact_coverage"]["mean"] <= 1.0
     assert len(report["trigger_proxy"]["details"]) == 16
     assert "query_load_estimate" in report["tokens"]
+    assert "query_load_ratio" in report["tokens"]
+
+
+def test_static_eval_context_load_ratio_warns(tmp_path):
+    root = make_skill(tmp_path)
+    metadata_path = tmp_path / "metadata-small.json"
+    metadata_path.write_text(json.dumps({"estimated_tokens": 100}), encoding="utf-8")
+    result = run_tool(
+        "--static",
+        "--paper",
+        "attention-is-all-you-need",
+        "--skill-dir",
+        str(root),
+        "--metadata",
+        str(metadata_path),
+        "--json",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = json.loads(result.stdout)
+    assert report["tokens"]["paper_tokens"] == 100
+    assert report["tokens"]["query_load_ratio"] > 0.5
+    assert any("context load ratio" in warning for warning in report["warnings"])
 
 
 def test_static_eval_strict_fails_on_low_coverage(tmp_path):
