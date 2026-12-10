@@ -167,14 +167,14 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
   - Attention：no-context 0.65 / full-text 0.98 / skill 1.00；
     skill vs no-context **+35pp [27, 43]**，vs full-text +2pp [−1, 5]；token 比 0.59。
   - TinyLlama：0.21 / 0.89 / 0.99；**+78pp [72, 84]** / **+10pp [6, 14]**；token 比 0.66。
-  - LoRA：0.25 / 0.89 / 0.93；**+68pp [65, 71]** / **+4pp [1, 7]**；token 比 0.27。
-  - The New Calculator?（定性）：0.00 / 0.73 / 0.84；**+84pp [75, 93]** /
-    **+11pp [3, 19]**；token 比 0.29。
-  - 人体姿态估计（中文）：0.00 / 0.75 / 0.87；**+87pp [84, 90]** /
-    +12pp [−1, 25]；token 比 0.36。
-  - 结论：技能相对无上下文显著更准；相对全文“不劣于、通常更省”，TinyLlama、LoRA、
-    定性论文显著，Attention/中文论文无显著差异。中文全文在修正抽取后提升到 0.75，
-    因此 skill 相对全文的增量不再显著，但上下文成本仍低。
+  - LoRA：0.10 / 0.89 / 0.89；**+79pp [70, 88]** / 0.0pp [−10, 10]；token 比 0.28。
+  - The New Calculator?（定性）：0.00 / 0.75 / 0.87；**+87pp [81, 93]** /
+    **+12pp [1, 23]**；token 比 0.29。
+  - 人体姿态估计（中文）：0.00 / 0.77 / 0.92；**+92pp [85, 99]** /
+    **+15pp [6, 25]**；token 比 0.36。
+  - 结论：技能相对无上下文显著更准；相对全文“不劣于、通常更省”，TinyLlama、定性论文、
+    中文论文显著，Attention/LoRA 无显著差异。中文全文在修正抽取后提升到 0.77，
+    但技能仍以 +15pp 显著领先且上下文成本更低。
   - **CJK 支持修复（2026-12-10）**：`estimate_tokens` 改为 CJK 字符按 ~1 token/字
     计数；检测到显著 CJK 内容时自动改用 `pdftotext -raw` 阅读顺序（`-layout` 会
     交错中文双栏）；标题检测支持 `0  引   言` 这类空格标题并补充“实验/结语”；
@@ -186,17 +186,17 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
     `tokens.query_load_ratio` 并在 >0.5 时告警；运行时新增
     `skill_vs_full_text_prompt_token_ratio` 与 `avg_prompt_tokens`。五篇上下文负载比
     （静态/运行时 prompt）：Attention 0.46/0.58、TinyLlama 0.66/0.65、LoRA
-    0.24/0.26、New Calculator? 0.17/0.28、中文 0.31/0.33；总 token 比 0.59/0.66/
-    0.27/0.29/0.36。静态上下文 ≤0.5 的四篇通过；短英文论文的 runtime prompt 比
+    0.24/0.26、New Calculator? 0.17/0.28、中文 0.31/0.34；总 token 比 0.59/0.66/
+    0.28/0.29/0.36。静态上下文 ≤0.5 的四篇通过；短英文论文的 runtime prompt 比
     仍 >0.5。
-  - 独立 judge（`deepseek-v4-pro`，run 1，五篇 reviewed 报告）：Attention +30pp/0，
-    TinyLlama +75pp/+15pp，LoRA +55pp/0，定性 +90pp/+5.8pp，中文 +88.2pp/+28.2pp
-    （相对 no-context / 相对 full-text）；方向与 flash judge 一致，技能不劣于全文，
-    但独立 judge 下 Attention/LoRA/定性的全文优势不再显著。残存 judge 解析失败
-    1–4 条/报告，已记录。
-  - **100 题数据集审查（2026-12-10）**：5 个 reviewer 逐题对照；初次 **85 pass /
-    15 issues（2 medium + 13 low）**，见 `evals/REVIEW.md`。**全部 15 项已修复**，
-    受影响的 Attention/TinyLlama/LoRA/定性/中文论文均重跑 5 次并更新基线；无已知
-    未解决问题，但第二次独立/人工复核仍建议执行。
+  - 独立 judge（`deepseek-v4-pro`，run 1，五篇 reviewed2 报告）：Attention +30pp/0，
+    TinyLlama +75pp/+15pp，LoRA +70pp/−5pp，定性 +95pp/+20pp，中文 +94.4pp/+9.4pp
+    （相对 no-context / 相对 full-text）；方向与 flash judge 一致，技能远优于无上下文，
+    但不保证优于全文（LoRA 单次 −5pp）。残存 judge 解析失败 1–4 条/报告，已记录。
+  - **100 题数据集审查（2026-12-10）**：第一轮 **85 pass / 15 issues（2 medium +
+    13 low）**，第二轮 **95/100 pass / 5 issues（1 medium + 4 low）**；全部 20 项
+    问题已修复，受影响的 Attention/TinyLlama/LoRA/定性/中文论文均已重跑并更新基线。
+    明细见 `evals/REVIEW.md`、`evals/REVIEW_ROUND2.md`；人工复核包见
+    `evals/HUMAN_REVIEW.md`、`evals/human_review.csv`（human sign-off pending）。
   - judge 预算修复（2048 + 4096 重试）；残存失败记录在报告 JSON。
   - 完整测试数：**84 passed**。

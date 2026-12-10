@@ -164,9 +164,9 @@ generated outside this repository and are not committed. Values are mean [95% CI
 |---|---:|---:|---:|---:|---:|---:|
 | Attention | 0.65 [0.57, 0.73] | 0.98 [0.95, 1.00] | **1.00 [1.00, 1.00]** | **+35pp [27, 43]** | +2pp [−1, 5] | 0.59 |
 | TinyLlama | 0.21 [0.16, 0.26] | 0.89 [0.84, 0.94] | **0.99 [0.96, 1.00]** | **+78pp [72, 84]** | **+10pp [6, 14]** | 0.66 |
-| LoRA | 0.25 [0.21, 0.29] | 0.89 [0.86, 0.92] | **0.93 [0.90, 0.96]** | **+68pp [65, 71]** | **+4pp [1, 7]** | 0.27 |
-| The New Calculator? (qualitative) | 0.00 [0.00, 0.00] | 0.73 [0.62, 0.84] | **0.84 [0.75, 0.93]** | **+84pp [75, 93]** | **+11pp [3, 19]** | 0.29 |
-| 人体姿态估计（中文） | 0.00 [0.00, 0.00] | 0.75 [0.65, 0.85] | **0.87 [0.84, 0.90]** | **+87pp [84, 90]** | +12pp [−1, 25] | 0.36 |
+| LoRA | 0.10 [0.06, 0.14] | 0.89 [0.84, 0.94] | **0.89 [0.82, 0.96]** | **+79pp [70, 88]** | 0.0pp [−10, 10] | 0.28 |
+| The New Calculator? (qualitative) | 0.00 [0.00, 0.00] | 0.75 [0.69, 0.81] | **0.87 [0.81, 0.93]** | **+87pp [81, 93]** | **+12pp [1, 23]** | 0.29 |
+| 人体姿态估计（中文） | 0.00 [0.00, 0.00] | 0.77 [0.71, 0.82] | **0.92 [0.85, 0.99]** | **+92pp [85, 99]** | **+15pp [6, 25]** | 0.36 |
 
 Static checks: four English skills had 0 validator errors, 100% section coverage,
 100% golden-question mention coverage, 100% required-term coverage, trigger-proxy
@@ -181,9 +181,9 @@ coverage 11/12 (92%), and trigger-proxy F1 1.00.
 |---|---:|---:|---:|
 | Attention | 0.46 | 0.58 | 0.59 |
 | TinyLlama | 0.66 | 0.65 | 0.66 |
-| LoRA | 0.24 | 0.26 | 0.27 |
+| LoRA | 0.24 | 0.26 | 0.28 |
 | The New Calculator? | 0.17 | 0.28 | 0.29 |
-| 人体姿态估计（中文） | 0.31 | 0.33 | 0.36 |
+| 人体姿态估计（中文） | 0.31 | 0.34 | 0.36 |
 
 `static query-load ratio` uses the artifact snapshot and the paper's estimated
 tokens; `runtime prompt-token ratio` comes from the saved reports' actual
@@ -199,22 +199,24 @@ five reviewed run-1 reports):
 |---|---:|---:|
 | Attention | +30.0pp | 0.0pp |
 | TinyLlama | +75.0pp | +15.0pp |
-| LoRA | +55.0pp | 0.0pp |
-| The New Calculator? | +90.0pp | +5.8pp |
-| 人体姿态估计（中文） | +88.2pp | +28.2pp |
+| LoRA | +70.0pp | −5.0pp |
+| The New Calculator? | +95.0pp | +20.0pp |
+| 人体姿态估计（中文） | +94.4pp | +9.4pp |
 
 The independent judge reproduces the direction of the flash judge: the skill is
-never worse than full text and usually much cheaper. Under the independent judge,
-the skill-vs-full-text advantage is not significant for Attention, LoRA, or the
-qualitative paper in this single run; it remains positive for TinyLlama and the
-Chinese paper. Residual judge parse failures were 1–4 per report and are recorded
-in the rejudged report JSON.
+far better than no-context and roughly matches full text at much lower context
+cost. It is not a guaranteed improvement over full text: LoRA is −5pp in this
+single pro-judge run, and Attention is flat; The New Calculator? and TinyLlama
+are clearly positive. Residual judge parse failures were 1–4 per report and are
+recorded in the rejudged report JSON.
 
 **Question review**: all 100 golden questions were reviewed against their source
 papers (85 pass, 2 medium + 13 low issues at review time); details are in
 [REVIEW.md](REVIEW.md). All 15 issues have since been fixed, and the affected
 papers were rerun 5 times; there are no known open dataset issues, though a
-second independent re-review has not been performed.
+second independent re-review is in [REVIEW_ROUND2.md](REVIEW_ROUND2.md). A
+human-review kit is available in [HUMAN_REVIEW.md](HUMAN_REVIEW.md) and
+[human_review.csv](human_review.csv); human sign-off is still pending.
 
 Observations:
 
@@ -222,15 +224,13 @@ Observations:
   largest on less-memorized papers and the Chinese paper (+85 to +90pp, where
   no-context is near zero).
 - **Skill vs full-text is mixed but never worse**: significant gains on TinyLlama
-  (+10pp), LoRA (+4pp), and The New Calculator? (+11pp); Attention (+2pp) and the
-  Chinese paper (+12pp, CI [−1, 25]) are not significant. The conservative claim
-  is “**no worse than full text, much cheaper**”; long, text-heavy, short
-  technical, and non-English papers all show the skill at least matching the
-  full-text baseline.
-- **The Chinese paper is the strongest cross-language case for skill-vs-no-context**:
-  no-context is 0%, the skill reaches 87%; the full-text baseline also improves to
-  75% once the converter uses reading-order extraction, so the skill’s advantage
-  over full text is smaller (+12pp, not significant).
+  (+10pp), The New Calculator? (+12pp), and the Chinese paper (+15pp); Attention
+  (+2pp) and LoRA (0pp) are not significant. The conservative claim is “**no worse
+  than full text, much cheaper**”; the clearest extra benefit appears on
+  long/text-heavy and non-English papers.
+- **The Chinese paper is the strongest cross-language case**: no-context is 0%,
+  the skill reaches 92%, and the full-text baseline reaches 77% with corrected
+  extraction — the skill advantage over full text is now significant (+15pp).
 - **CJK extraction/tokenization (fixed during this round)**: the converter now
   (a) selects `pdftotext -raw` reading order when significant CJK content is
   detected (layout mode interleaves CJK columns), (b) normalizes spaced CJK
