@@ -164,17 +164,17 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
 - 尚未实现（按计划后置）：L3 DSH 运行时遥测。新增测试后完整测试数：**70 passed**。
 - **L2 运行时评测已实现并完成五篇论文 × 5 次重复基线**（2026-12-10，
   `deepseek-flash` executor + 同模型 judge，20 题/篇；数值为 mean [95% CI]，n=5）：
-  - Attention：no-context 0.65 / full-text 0.96 / skill 1.00；
-    skill vs no-context **+35pp [28, 42]**，vs full-text +4pp [−1, 9]；token 比 0.59。
-  - TinyLlama：0.22 / 0.88 / 0.98；**+76pp [67, 85]** / **+10pp [6, 14]**；token 比 0.66。
-  - LoRA：0.18 / 0.88 / 0.91；**+73pp [62, 83]** / +3pp [−7, 13]；token 比 0.27。
-  - The New Calculator?（定性，review 后重跑）：0.00 / 0.73 / 0.84；
-    **+84pp [75, 93]** / **+11pp [3, 19]**；token 比 0.29。
-  - 人体姿态估计（中文，review 后重跑 + 阅读顺序全文）：0.00 / 0.75 / 0.87；
-    **+87pp [84, 90]** / +12pp [−1, 25]；token 比 0.36。
-  - 结论：技能相对无上下文显著更准；相对全文“不劣于、通常更省”，TinyLlama（+10pp）
-    与定性论文（+11pp）显著，Attention/LoRA/中文论文无显著差异。中文全文在修正抽取后
-    提升到 75%，因此中文技能相对全文的增量不再显著，但上下文成本仍低。
+  - Attention：no-context 0.65 / full-text 0.98 / skill 1.00；
+    skill vs no-context **+35pp [27, 43]**，vs full-text +2pp [−1, 5]；token 比 0.59。
+  - TinyLlama：0.21 / 0.89 / 0.99；**+78pp [72, 84]** / **+10pp [6, 14]**；token 比 0.66。
+  - LoRA：0.25 / 0.89 / 0.93；**+68pp [65, 71]** / **+4pp [1, 7]**；token 比 0.27。
+  - The New Calculator?（定性）：0.00 / 0.73 / 0.84；**+84pp [75, 93]** /
+    **+11pp [3, 19]**；token 比 0.29。
+  - 人体姿态估计（中文）：0.00 / 0.75 / 0.87；**+87pp [84, 90]** /
+    +12pp [−1, 25]；token 比 0.36。
+  - 结论：技能相对无上下文显著更准；相对全文“不劣于、通常更省”，TinyLlama、LoRA、
+    定性论文显著，Attention/中文论文无显著差异。中文全文在修正抽取后提升到 0.75，
+    因此 skill 相对全文的增量不再显著，但上下文成本仍低。
   - **CJK 支持修复（2026-12-10）**：`estimate_tokens` 改为 CJK 字符按 ~1 token/字
     计数；检测到显著 CJK 内容时自动改用 `pdftotext -raw` 阅读顺序（`-layout` 会
     交错中文双栏）；标题检测支持 `0  引   言` 这类空格标题并补充“实验/结语”；
@@ -186,13 +186,14 @@ D:\Anaconda\envs\py312\python.exe tools\validate_generated_skill.py D:\PycharmPr
     `tokens.query_load_ratio` 并在 >0.5 时告警；运行时新增
     `skill_vs_full_text_prompt_token_ratio` 与 `avg_prompt_tokens`。五篇上下文负载比
     （静态/运行时 prompt）：Attention 0.46/0.58、TinyLlama 0.66/0.65、LoRA
-    0.25/0.26、New Calculator? 0.17/0.28、中文 0.31/0.33；总 token 比 0.59/0.66/
+    0.24/0.26、New Calculator? 0.17/0.28、中文 0.31/0.33；总 token 比 0.59/0.66/
     0.27/0.29/0.36。静态上下文 ≤0.5 的四篇通过；短英文论文的 runtime prompt 比
     仍 >0.5。
   - 独立 judge（`deepseek-v4-pro`，run 1）：三篇英文技术论文 + 定性论文（review 前
     run1）已完成，方向与量级一致；定性 review 后、中文论文的 pro judge 复核 pending。
   - **100 题数据集审查（2026-12-10）**：5 个 reviewer 逐题对照；初次 **85 pass /
-    15 issues（2 medium + 13 low）**，见 `evals/REVIEW.md`。已修复 11 项（含 2 个
-    medium），定性/中文论文各重跑 5 次并更新基线；剩余 4 个 low 问题待处理。
+    15 issues（2 medium + 13 low）**，见 `evals/REVIEW.md`。**全部 15 项已修复**，
+    受影响的 Attention/TinyLlama/LoRA/定性/中文论文均重跑 5 次并更新基线；无已知
+    未解决问题，但第二次独立/人工复核仍建议执行。
   - judge 预算修复（2048 + 4096 重试）；残存失败记录在报告 JSON。
   - 完整测试数：**84 passed**。

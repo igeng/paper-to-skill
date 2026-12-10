@@ -162,9 +162,9 @@ generated outside this repository and are not committed. Values are mean [95% CI
 
 | Paper | no-context | full-text | skill | skill − no-context | skill − full-text | skill/full-text tokens |
 |---|---:|---:|---:|---:|---:|---:|
-| Attention | 0.65 [0.58, 0.72] | 0.96 [0.91, 1.00] | **1.00 [1.00, 1.00]** | **+35pp [28, 42]** | +4pp [−1, 9] | 0.59 |
-| TinyLlama | 0.22 [0.16, 0.28] | 0.88 [0.85, 0.91] | **0.98 [0.92, 1.00]** | **+76pp [67, 85]** | **+10pp [6, 14]** | 0.66 |
-| LoRA | 0.18 [0.09, 0.28] | 0.88 [0.82, 0.93] | **0.91 [0.85, 0.96]** | **+73pp [62, 83]** | +3pp [−7, 13] | 0.27 |
+| Attention | 0.65 [0.57, 0.73] | 0.98 [0.95, 1.00] | **1.00 [1.00, 1.00]** | **+35pp [27, 43]** | +2pp [−1, 5] | 0.59 |
+| TinyLlama | 0.21 [0.16, 0.26] | 0.89 [0.84, 0.94] | **0.99 [0.96, 1.00]** | **+78pp [72, 84]** | **+10pp [6, 14]** | 0.66 |
+| LoRA | 0.25 [0.21, 0.29] | 0.89 [0.86, 0.92] | **0.93 [0.90, 0.96]** | **+68pp [65, 71]** | **+4pp [1, 7]** | 0.27 |
 | The New Calculator? (qualitative) | 0.00 [0.00, 0.00] | 0.73 [0.62, 0.84] | **0.84 [0.75, 0.93]** | **+84pp [75, 93]** | **+11pp [3, 19]** | 0.29 |
 | 人体姿态估计（中文） | 0.00 [0.00, 0.00] | 0.75 [0.65, 0.85] | **0.87 [0.84, 0.90]** | **+87pp [84, 90]** | +12pp [−1, 25] | 0.36 |
 
@@ -181,7 +181,7 @@ coverage 11/12 (92%), and trigger-proxy F1 1.00.
 |---|---:|---:|---:|
 | Attention | 0.46 | 0.58 | 0.59 |
 | TinyLlama | 0.66 | 0.65 | 0.66 |
-| LoRA | 0.25 | 0.26 | 0.27 |
+| LoRA | 0.24 | 0.26 | 0.27 |
 | The New Calculator? | 0.17 | 0.28 | 0.29 |
 | 人体姿态估计（中文） | 0.31 | 0.33 | 0.36 |
 
@@ -210,9 +210,9 @@ rerun is still pending.
 
 **Question review**: all 100 golden questions were reviewed against their source
 papers (85 pass, 2 medium + 13 low issues at review time); details are in
-[REVIEW.md](REVIEW.md). After the review, 11 issues were fixed (including both
-medium issues and the Attention `must_contain` issue) and the qualitative/Chinese
-5-run baselines were rerun; 4 low-severity questions remain open.
+[REVIEW.md](REVIEW.md). All 15 issues have since been fixed, and the affected
+papers were rerun 5 times; there are no known open dataset issues, though a
+second independent re-review has not been performed.
 
 Observations:
 
@@ -220,10 +220,11 @@ Observations:
   largest on less-memorized papers and the Chinese paper (+85 to +90pp, where
   no-context is near zero).
 - **Skill vs full-text is mixed but never worse**: significant gains on TinyLlama
-  (+10pp) and The New Calculator? (+11pp); Attention (+4pp), LoRA (+3pp), and the
+  (+10pp), LoRA (+4pp), and The New Calculator? (+11pp); Attention (+2pp) and the
   Chinese paper (+12pp, CI [−1, 25]) are not significant. The conservative claim
-  is “**no worse than full text, much cheaper**”; long, text-heavy, or non-English
-  papers show the clearest extra benefit.
+  is “**no worse than full text, much cheaper**”; long, text-heavy, short
+  technical, and non-English papers all show the skill at least matching the
+  full-text baseline.
 - **The Chinese paper is the strongest cross-language case for skill-vs-no-context**:
   no-context is 0%, the skill reaches 87%; the full-text baseline also improves to
   75% once the converter uses reading-order extraction, so the skill’s advantage

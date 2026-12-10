@@ -9,15 +9,16 @@ skill artifact, and the dataset; findings were cross-checked against an earlier
 10-answer spot-check. This is an AI-assisted review, not a human panel; a human
 review pass is still recommended before treating the datasets as final.
 
-At review time: **85 pass / 15 issues** (2 medium, 13 low). After the review,
-11 issues were fixed and the affected qualitative/Chinese papers were rerun
-(5 runs each); **4 low-severity issues remain open**.
+At review time: **85 pass / 15 issues** (2 medium, 13 low). All 15 issues have
+since been fixed and the affected Attention/TinyLlama/LoRA/qualitative/Chinese
+papers were rerun (5 runs each); **open issues: 0**. A second independent
+re-review has not been performed.
 
 | Paper | Passed at review | Fixed after review | Open |
 |---|---:|---:|---:|
-| Attention | 17/20 | 1 (q03 must_contain) | 2 low |
-| TinyLlama | 19/20 | 0 | 1 low |
-| LoRA | 19/20 | 0 | 1 low |
+| Attention | 17/20 | 3 (q03, q14, q15) | 0 |
+| TinyLlama | 19/20 | 1 (q13) | 0 |
+| LoRA | 19/20 | 1 (q17) | 0 |
 | The New Calculator? | 17/20 | 3 (q15, q16, q20) | 0 |
 | 人体姿态估计（中文） | 13/20 | 7 (q01/q04/q08/q10/q11/q17/q20) | 0 |
 
@@ -26,10 +27,10 @@ At review time: **85 pass / 15 issues** (2 medium, 13 low). After the review,
 | ID | Severity | Category | Issue | Status |
 |---|---|---|---|---|
 | attention q03 | low | must_contain | bare `"8"` matched incidental numbers | **fixed** to `"h = 8"` |
-| attention q14 | low | expected | paper prints big EN-FR BLEU 41.8 (Table 2/abstract) and 41.0 (prose); expected mixes them | open; already caveated, add explicit accept-either rule |
-| attention q15 | low | question | asks "inference settings" but expected covers WMT only, not parsing | open; scope the question to WMT |
-| tinyllama q13 | low | duplicate | q13's evaluation-suite subsection overlaps q19 | open; refocus q13 on baselines |
-| lora q17 | low | expected | all-four WikiSQL min is 73.7 (not 73.9); GPT-2 E2E addendum not supported by `sec07` | open; state values explicitly / split question |
+| attention q14 | low | expected | paper prints big EN-FR BLEU 41.8 (Table 2/abstract) and 41.0 (prose); expected mixed them | **fixed**; accepts either value, notes inconsistency |
+| attention q15 | low | question | asked "inference settings" but expected covered WMT only, not parsing | **fixed**; question scoped to WMT translation |
+| tinyllama q13 | low | duplicate | q13's evaluation-suite subsection overlapped q19 | **fixed**; q13 refocused on baseline models |
+| lora q17 | low | expected | all-four WikiSQL min is 73.7 (not 73.9); GPT-2 E2E addendum not supported by `sec07` | **fixed**; explicit values, GPT-2 addendum removed |
 | new-calculator q16 | **medium** | expected | said 11/26 students and 5/11 educators saw GenAI as complementary; source has 12/26 complemented by teaching, 11/26 integration, 5/11 educators | **fixed**; expected + SKILL.md + sections aligned; 5 runs rerun |
 | new-calculator q15 | low | expected | educators' 5/11 is anticipation of students approaching ChatGPT, not relationship worry | **fixed**; expected + SKILL.md aligned |
 | new-calculator q20 | low | expected | conclusion does not restate the three contributions | **fixed**; expected + sec07 aligned |
@@ -48,12 +49,9 @@ the same caveat.
 
 ## Actions
 
-- Fixed and rerun: Attention q03 `must_contain`; all New Calculator? issues
-  (q15, q16, q20) and matching SKILL.md/sections; Chinese q01, q04, q08, q10,
-  q11, q17, q20 expected-answer caveats. The qualitative and Chinese papers were
-  rerun 5 times after these edits; their updated baselines are in
-  `evals/README.md`.
-- Still open (4 low): Attention q14 (BLEU inconsistency wording — already
-  caveated), Attention q15 (WMT vs parsing inference scope), TinyLlama q13/q19
-  protocol overlap, LoRA q17 (Table 6 range + out-of-scope GPT-2 addendum).
-- A true human review pass is still recommended; this report is AI-assisted.
+- Fixed and rerun: all 15 issues. Attention q03/q14/q15, TinyLlama q13, LoRA
+  q17, all New Calculator? issues (q15, q16, q20) and matching skill sections,
+  and the Chinese q01/q04/q08/q10/q11/q17/q20 expected-answer caveats. The
+  affected papers were rerun 5 times; updated baselines are in `evals/README.md`.
+- Open issues: 0. A second independent review pass and a true human review are
+  still recommended; this report is AI-assisted.
